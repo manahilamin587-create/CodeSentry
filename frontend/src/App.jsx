@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./App.css";
+import FixPanel from "./components/FixPanel";
 
 const API = "http://127.0.0.1:8000";
 const REVIEW_PAUSE_MS = 10000; // keeps us under the free AI token limit
@@ -373,6 +374,15 @@ export default function App() {
                     </div>
                   )}
                   {decision && <p>{decision.message}</p>}
+                  {record.status !== "pending" && record.status !== "rejected" && (
+                    <FixPanel
+                      key={record.id}
+                      api={api}
+                      proposalId={record.id}
+                      status={record.status}
+                      onStatusChange={(s) => setRecord((r) => ({ ...r, status: s }))}
+                    />
+                  )}
                 </div>
               )}
             </>

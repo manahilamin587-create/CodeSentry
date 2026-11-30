@@ -1,3 +1,4 @@
+import subprocess
 import hashlib
 
 import pytest
@@ -143,4 +144,50 @@ def test_cannot_roll_back_twice(tmp_path):
 
     with pytest.raises(HTTPException) as err:
         main.rollback(pid)
+    assert err.value.status_code == 409
+
+def git(project, *args):
+    return subprocess.run(
+        ["git", *args], cwd=project, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def test_commit_creates_branch_and_commit(tmp_path):
+    project = make_project(tmp_path)
+    git(project, "init")
+    git(project, "config", "user.email", "t@example.com")
+    git(project, "config", "user.name", "T")
+    git(project, "add", ".")
+    git(project, "commit", "-m", "initial")
+
+    pid = make_proposal(project, SAFE_FIX)
+    main.approve(pid)
+    main.test_proposal(pid)
+    result = main.commit(pid)
+
+    assert result.branch == f"codesentry/fix-{pid}"
+    assert git(project, "branch", "--show-current") == result.branch
+    assert "CodeSentry" in git(project, "log", "-1", "--format=%s")
+    assert git(project, "status", "--porcelain", "--untracked-files=no") == ""
+
+
+def test_commit_refused_when_not_a_git_repo(tmp_path):
+    project = make_project(tmp_path)
+    pid = make_proposal(project, SAFE_FIX)
+    main.approve(pid)
+
+    with pytest.raises(HTTPException) as err:
+        main.commit(pid)
+    assert err.value.status_code == 409
+    assert "Git" in err.value.detail
+
+
+def test_commit_refused_when_tests_failed(tmp_path):
+    project = make_project(tmp_path)
+    pid = make_proposal(project, BAD_FIX)
+    main.approve(pid)
+    main.test_proposal(pid)
+
+    with pytest.raises(HTTPException) as err:
+        main.commit(pid)
     assert err.value.status_code == 409

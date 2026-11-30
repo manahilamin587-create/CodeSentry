@@ -42,3 +42,34 @@ def apply_proposal(proposal: Proposal, root: Path) -> str:
 
     path.write_text(new_text, encoding="utf-8")
     return source
+
+def _fixed_text(source: str, proposal: Proposal) -> str:
+    lines = source.splitlines()
+    new_lines = (
+        lines[: proposal.start_line - 1]
+        + proposal.fixed_block.splitlines()
+        + lines[proposal.end_line :]
+    )
+    return "\n".join(new_lines) + ("\n" if source.endswith("\n") else "")
+
+
+def rollback_proposal(proposal: Proposal, root: Path, original_source: str) -> None:
+    """Restore the original file text saved when the fix was applied."""
+    root = Path(root).resolve()
+    path = (root / proposal.file).resolve()
+    if not path.is_relative_to(root):
+        raise ApplyError("The file is outside the project.")
+
+    current = read_source(root, proposal.file)
+    if current is None:
+        raise ApplyError("Could not read the file.")
+
+    # Only roll back if the file is exactly as the fix left it,
+    # so we never overwrite edits the developer made afterwards.
+    if current != _fixed_text(original_source, proposal):
+        raise ApplyError(
+            "The file was changed after the fix was applied. Rollback was refused "
+            "so your later edits are not lost."
+        )
+
+    path.write_text(original_source, encoding="utf-8")

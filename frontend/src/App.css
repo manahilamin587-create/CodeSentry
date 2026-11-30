@@ -294,3 +294,4 @@ pre {
   background: #f4f0ff;
   border-color: #d6c9ff;
 }
+.tool-status { list-style: none; padding: 0; margin: 8px 0 16px; font-size: 0.9rem; }

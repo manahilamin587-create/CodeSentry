@@ -55,6 +55,7 @@ export default function App() {
   const [findings, setFindings] = useState([]);
   const [projectFiles, setProjectFiles] = useState([]);
   const [toolErrors, setToolErrors] = useState({});
+  const [scanInfo, setScanInfo] = useState(null);
   const [scanned, setScanned] = useState(false);
   const [selected, setSelected] = useState(null);
   const [explanation, setExplanation] = useState(null);
@@ -101,6 +102,7 @@ export default function App() {
       setProjectFiles([]);
       setToolErrors({});
       setScanned(false);
+      setScanInfo(null);
       const data = await api("/scan", {
         method: "POST",
         body: JSON.stringify({ project_path: projectPath }),
@@ -111,6 +113,11 @@ export default function App() {
         data.project.files.map((f) => f.path).filter((p) => p.endsWith(".py"))
       );
       setToolErrors(data.tool_errors);
+      setScanInfo({
+        path: data.scanned_path,
+        files: data.files_scanned,
+        tools: data.tool_status,
+      });
       setScanned(true);
     });
 
@@ -237,8 +244,21 @@ export default function App() {
         <div className="panel">
           <h2>Findings {scanned && `(${findings.length})`}</h2>
           {!scanned && <p className="empty">Scan a project to see its findings.</p>}
-          {scanned && (
-            <p className="empty">Scanned {projectFiles.length} Python file(s).</p>
+                    {scanned && scanInfo && (
+            <>
+              <p className="empty">
+                Scanned {scanInfo.files} Python file(s) in {scanInfo.path}
+              </p>
+              <ul className="tool-status">
+                {Object.entries(scanInfo.tools).map(([name, t]) => (
+                  <li key={name}>
+                    <strong>{name}</strong>: {t.status}
+                    {t.status === "ran" && ` (${t.findings} finding(s))`}
+                    {t.reason && ` - ${t.reason}`}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {allClear && (
             <div className="success">

@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.ai.applier import ApplyError, apply_proposal
+from app.ai.applier import ApplyError, apply_proposal, rollback_proposal
 from app.ai.explainer import Explanation, explain_finding
 from app.ai.fixer import FixError, Proposal, propose_fix
 from app.ai.reviewer import ReviewError, review_file
@@ -217,6 +217,26 @@ def test_proposal(proposal_id: int):
     set_test_result(proposal_id, status, report.model_dump_json())
     return report
 
+@app.post("/proposals/{proposal_id}/rollback", response_model=DecisionResponse)
+def rollback(proposal_id: int):
+    row, proposal = _load(proposal_id)
+    if row["status"] not in ("applied", "tested-pass", "tested-fail"):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Only an applied fix can be rolled back. Status is {row['status']}.",
+        )
+    if row.get("original_source") is None:
+        raise HTTPException(status_code=409, detail="No saved original to restore.")
+    try:
+        rollback_proposal(proposal, Path(row["project_path"]), row["original_source"])
+    except ApplyError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    set_status(proposal_id, "rolled-back")
+    return DecisionResponse(
+        id=proposal_id,
+        status="rolled-back",
+        message="Fix rolled back. The original file was restored.",
+    )
 
 class ReviewRequest(BaseModel):
     project_path: str

@@ -11,7 +11,7 @@ def scan(root: Path) -> list[Finding]:
     out = run_tool([
         sys.executable, "-m", "ruff", "check", str(root),
         "--select", "F,E9", "--output-format", "json", "--no-cache",
-    ])
+    ], cwd=root)
     if not out.strip():
         return []
 

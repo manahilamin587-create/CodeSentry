@@ -27,7 +27,7 @@ def scan(root: Path) -> list[Finding]:
         out = run_tool([
             sys.executable, "-m", "pip_audit", "-r", str(req),
             "--no-deps", "--disable-pip", "-f", "json",
-        ])
+        ], cwd=root)
         if not out.strip():
             continue
 

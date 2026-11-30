@@ -1,0 +1,122 @@
+function Diff({ text }) {
+  return (
+    <pre className="diff">
+      {text.split("\n").map((line, i) => {
+        let cls = "";
+        if (line.startsWith("+") && !line.startsWith("+++")) cls = "add";
+        else if (line.startsWith("-") && !line.startsWith("---")) cls = "del";
+        else if (line.startsWith("@@")) cls = "hunk";
+        return (
+          <div key={i} className={cls}>
+            {line || " "}
+          </div>
+        );
+      })}
+    </pre>
+  );
+}
+
+export default function DetailPanel({
+  selected,
+  allClear,
+  busy,
+  isPython,
+  explanation,
+  record,
+  decision,
+  onExplain,
+  onPropose,
+  onDecide,
+}) {
+  return (
+    <div className="panel">
+      {!selected && (
+        <p className="empty">
+          {allClear ? "Nothing to review." : "Select a finding to review it."}
+        </p>
+      )}
+
+      {selected && (
+        <>
+          <h2>
+            <span className={`badge ${selected.severity}`}>{selected.severity}</span>{" "}
+            {selected.rule_id} · {selected.tool}
+          </h2>
+          <div className="loc">
+            {selected.file}:{selected.line}
+          </div>
+          <p>{selected.message}</p>
+          {selected.code_snippet && <pre>{selected.code_snippet}</pre>}
+
+          {selected.details && (
+            <div className="card review">
+              <h3>Review notes</h3>
+              <p>{selected.details}</p>
+            </div>
+          )}
+
+          <div className="actions">
+            <button className="btn" onClick={onExplain} disabled={busy !== ""}>
+              {busy === "explain" ? "Explaining…" : "Explain"}
+            </button>
+            <button
+              className="btn primary"
+              onClick={onPropose}
+              disabled={busy !== "" || !isPython}
+              title={isPython ? "" : "Automatic fixes support Python files only"}
+            >
+              {busy === "propose" ? "Generating fix…" : "Propose fix"}
+            </button>
+          </div>
+
+          {explanation && (
+            <div className="card">
+              <h3>Explanation</h3>
+              <p>
+                <strong>What:</strong> {explanation.what}
+              </p>
+              <p>
+                <strong>Why it matters:</strong> {explanation.why}
+              </p>
+              <p>
+                <strong>Chance of false positive:</strong> {explanation.likely_false_positive}
+              </p>
+              <p>
+                <strong>Evidence:</strong> {explanation.reasoning}
+              </p>
+            </div>
+          )}
+
+          {record && (
+            <div className="card">
+              <h3>
+                Proposed fix <span className={`status ${record.status}`}>{record.status}</span>
+              </h3>
+              <p>{record.proposal.note}</p>
+              <Diff text={record.proposal.diff} />
+              {record.status === "pending" && (
+                <div className="actions">
+                  <button
+                    className="btn approve"
+                    onClick={() => onDecide("approve")}
+                    disabled={busy !== ""}
+                  >
+                    {busy === "approve" ? "Applying…" : "Approve and apply"}
+                  </button>
+                  <button
+                    className="btn reject"
+                    onClick={() => onDecide("reject")}
+                    disabled={busy !== ""}
+                  >
+                    Reject
+                  </button>
+                </div>
+              )}
+              {decision && <p>{decision.message}</p>}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,147 @@
+import { useState } from "react";
+import { api, sleep, sortFindings } from "../api";
+
+const REVIEW_PAUSE_MS = 10000; // keeps us under the free AI token limit
+
+// All scan/fix state lives here so it survives switching tabs.
+export default function useScanSession() {
+  const [projectPath, setProjectPath] = useState("");
+  const [scannedPath, setScannedPath] = useState("");
+  const [findings, setFindings] = useState([]);
+  const [projectFiles, setProjectFiles] = useState([]);
+  const [toolErrors, setToolErrors] = useState({});
+  const [scanned, setScanned] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [explanation, setExplanation] = useState(null);
+  const [record, setRecord] = useState(null);
+  const [decision, setDecision] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [progress, setProgress] = useState("");
+  const [reviewNotes, setReviewNotes] = useState([]);
+  const [reviewSummary, setReviewSummary] = useState(null);
+  const [error, setError] = useState("");
+
+  function resetDetail() {
+    setExplanation(null);
+    setRecord(null);
+    setDecision(null);
+    setError("");
+  }
+
+  function select(finding) {
+    setSelected(finding);
+    resetDetail();
+  }
+
+  async function run(label, fn) {
+    setBusy(label);
+    setError("");
+    try {
+      await fn();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy("");
+      setProgress("");
+    }
+  }
+
+  const scan = () =>
+    run("scan", async () => {
+      setSelected(null);
+      resetDetail();
+      setReviewNotes([]);
+      setReviewSummary(null);
+      const data = await api("/scan", {
+        method: "POST",
+        body: JSON.stringify({ project_path: projectPath }),
+      });
+      setScannedPath(projectPath);
+      setFindings(data.findings);
+      setProjectFiles(
+        data.project.files.map((f) => f.path).filter((p) => p.endsWith(".py"))
+      );
+      setToolErrors(data.tool_errors);
+      setScanned(true);
+    });
+
+  const aiReview = () =>
+    run("review", async () => {
+      setSelected(null);
+      resetDetail();
+      setReviewNotes([]);
+      setReviewSummary(null);
+      let all = findings;
+      const startCount = findings.length;
+      let reviewed = 0;
+      const notes = [];
+      for (let i = 0; i < projectFiles.length; i++) {
+        const file = projectFiles[i];
+        setProgress(`AI review: ${file} (${i + 1}/${projectFiles.length})…`);
+        try {
+          const found = await api("/ai-review", {
+            method: "POST",
+            body: JSON.stringify({
+              project_path: scannedPath,
+              file,
+              known_findings: all,
+            }),
+          });
+          reviewed += 1;
+          const known = new Set(all.map((f) => f.id));
+          all = [...all, ...found.filter((f) => !known.has(f.id))];
+          setFindings(sortFindings(all));
+        } catch (e) {
+          notes.push(`${file}: ${e.message}`);
+          if (/rate limit/i.test(e.message)) break;
+        }
+        if (i < projectFiles.length - 1) await sleep(REVIEW_PAUSE_MS);
+      }
+      setReviewNotes(notes);
+      const added = all.length - startCount;
+      setReviewSummary({
+        clean: added === 0,
+        text:
+          added === 0
+            ? `AI review finished: no additional problems found in ${reviewed} file(s).`
+            : `AI review finished: ${added} additional issue(s) found in ${reviewed} file(s).`,
+      });
+    });
+
+  const explain = () =>
+    run("explain", async () => {
+      setExplanation(
+        await api("/explain", {
+          method: "POST",
+          body: JSON.stringify({ project_path: scannedPath, finding: selected }),
+        })
+      );
+    });
+
+  const proposeFix = () =>
+    run("propose", async () => {
+      setDecision(null);
+      setRecord(
+        await api("/propose-fix", {
+          method: "POST",
+          body: JSON.stringify({ project_path: scannedPath, finding: selected }),
+        })
+      );
+    });
+
+  const decide = (kind) =>
+    run(kind, async () => {
+      const data = await api(`/proposals/${record.id}/${kind}`, { method: "POST" });
+      setDecision(data);
+      setRecord({ ...record, status: data.status });
+    });
+
+  return {
+    projectPath, setProjectPath, scannedPath, findings, projectFiles, toolErrors,
+    scanned, selected, explanation, record, decision, busy, progress,
+    reviewNotes, reviewSummary, error,
+    select, scan, aiReview, explain, proposeFix, decide,
+    isPython: selected?.file.endsWith(".py"),
+    allClear: scanned && findings.length === 0,
+  };
+}

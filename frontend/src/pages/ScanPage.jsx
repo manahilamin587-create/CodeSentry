@@ -1,0 +1,74 @@
+import FindingsPanel from "../components/FindingsPanel";
+import DetailPanel from "../components/DetailPanel";
+
+export default function ScanPage({ session: s }) {
+  const toolErrorList = Object.entries(s.toolErrors);
+
+  return (
+    <>
+      <div className="scan-bar">
+        <input
+          value={s.projectPath}
+          onChange={(e) => s.setProjectPath(e.target.value)}
+          placeholder="Project folder, e.g. C:/Projects/my-app"
+        />
+        <button
+          className="btn primary"
+          onClick={s.scan}
+          disabled={s.busy !== "" || !s.projectPath}
+        >
+          {s.busy === "scan" ? "Scanning…" : "Scan project"}
+        </button>
+        <button
+          className="btn"
+          onClick={s.aiReview}
+          disabled={s.busy !== "" || !s.scanned || s.projectFiles.length === 0}
+          title="Ask the AI to look for problems the scanners missed"
+        >
+          {s.busy === "review" ? "Reviewing…" : "AI review"}
+        </button>
+      </div>
+
+      {s.progress && <div className="info">{s.progress}</div>}
+      {s.error && <div className="error">{s.error}</div>}
+      {toolErrorList.length > 0 && (
+        <div className="warn">
+          Some tools failed:{" "}
+          {toolErrorList.map(([tool, msg]) => `${tool} (${msg})`).join("; ")}
+        </div>
+      )}
+      {s.reviewSummary && (
+        <div className={s.reviewSummary.clean ? "success" : "info"}>
+          {s.reviewSummary.clean && <strong>✓ </strong>}
+          {s.reviewSummary.text}
+        </div>
+      )}
+      {s.reviewNotes.length > 0 && (
+        <div className="warn">AI review skipped: {s.reviewNotes.join("; ")}</div>
+      )}
+
+      <div className="layout">
+        <FindingsPanel
+          scanned={s.scanned}
+          findings={s.findings}
+          projectFiles={s.projectFiles}
+          allClear={s.allClear}
+          selected={s.selected}
+          onSelect={s.select}
+        />
+        <DetailPanel
+          selected={s.selected}
+          allClear={s.allClear}
+          busy={s.busy}
+          isPython={s.isPython}
+          explanation={s.explanation}
+          record={s.record}
+          decision={s.decision}
+          onExplain={s.explain}
+          onPropose={s.proposeFix}
+          onDecide={s.decide}
+        />
+      </div>
+    </>
+  );
+}

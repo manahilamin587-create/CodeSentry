@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from app.ai.applier import ApplyError, apply_proposal, rollback_proposal
 from app.ai.explainer import Explanation, explain_finding
 from app.ai.fixer import FixError, Proposal, propose_fix
+from app.gitops import GitError, commit_fix
 from app.ai.reviewer import ReviewError, review_file
 from app.db import (
     get_proposal,
@@ -95,6 +96,11 @@ class TestReport(BaseModel):
     regression: bool
     message: str
 
+class GitResult(BaseModel):
+    branch: str
+    commit: str
+    previous_branch: str
+    message: str
 
 @app.get("/health")
 def health():
@@ -246,6 +252,29 @@ def rollback(proposal_id: int):
         id=proposal_id,
         status="rolled-back",
         message="Fix rolled back. The original file was restored.",
+    )
+
+@app.post("/proposals/{proposal_id}/commit", response_model=GitResult)
+def commit(proposal_id: int):
+    row, proposal = _load(proposal_id)
+    if row["status"] not in ("applied", "tested-pass"):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Only an applied fix that did not fail its tests can be committed. Status is {row['status']}.",
+        )
+    note = " ".join(proposal.note.split())
+    try:
+        info = commit_fix(
+            Path(row["project_path"]), proposal.file, proposal_id, f"CodeSentry: {note}"
+        )
+    except GitError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    return GitResult(
+        **info,
+        message=(
+            f"Committed {info['commit']} on branch {info['branch']}. "
+            f"To go back, run: git checkout {info['previous_branch']}"
+        ),
     )
 
 class ReviewRequest(BaseModel):

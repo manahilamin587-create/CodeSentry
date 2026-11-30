@@ -1,16 +1,24 @@
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.ai.applier import ApplyError, apply_proposal
 from app.ai.explainer import Explanation, explain_finding
 from app.ai.fixer import FixError, Proposal, propose_fix
 from app.ai.reviewer import ReviewError, review_file
-from app.db import get_proposal, init_db, save_proposal, set_status
+from app.db import (
+    get_proposal,
+    init_db,
+    save_baseline,
+    save_proposal,
+    set_status,
+    set_test_result,
+)
 from app.models.finding import Finding
-from fastapi.middleware.cors import CORSMiddleware
 from app.parser.project_parser import ProjectInfo, parse_project
+from app.runner.test_runner import RunResult, run_tests
 from app.scanners import (
     bandit_scanner,
     mypy_scanner,
@@ -60,6 +68,14 @@ class ProposalRecord(BaseModel):
 class DecisionResponse(BaseModel):
     id: int
     status: str
+    message: str
+
+
+class TestReport(BaseModel):
+    status: str
+    before: RunResult | None
+    after: RunResult
+    regression: bool
     message: str
 
 
@@ -147,31 +163,75 @@ def approve(proposal_id: int):
     row, proposal = _load(proposal_id)
     if row["status"] != "pending":
         raise HTTPException(status_code=409, detail=f"Proposal is already {row['status']}.")
+    baseline = run_tests(row["project_path"])  # tests BEFORE the change
     try:
         original = apply_proposal(proposal, Path(row["project_path"]))
     except ApplyError as e:
         raise HTTPException(status_code=409, detail=str(e))
+    save_baseline(proposal_id, baseline.model_dump_json())
     set_status(proposal_id, "applied", original_source=original)
     return DecisionResponse(
         id=proposal_id,
         status="applied",
-        message="Fix approved and applied. Tests have not been run yet.",
+        message="Fix approved and applied. Tests have not been run after the change yet.",
     )
 
+
+@app.post("/proposals/{proposal_id}/test", response_model=TestReport)
+def test_proposal(proposal_id: int):
+    row, _ = _load(proposal_id)
+    if row["status"] not in ("applied", "tested-pass", "tested-fail"):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Tests can only run after a fix is applied. Status is {row['status']}.",
+        )
+    before = (
+        RunResult.model_validate_json(row["baseline_json"])
+        if row.get("baseline_json")
+        else None
+    )
+    after = run_tests(row["project_path"])
+
+    regression = (
+        before is not None
+        and before.status == "passed"
+        and after.status in ("failed", "error", "timeout")
+    )
+    if after.status == "passed":
+        status, message = "tested-pass", "Tests pass after the fix."
+    elif after.status == "no_tests":
+        status = "applied"
+        message = "No tests found. The fix is applied but NOT verified by tests."
+    else:
+        status = "tested-fail"
+        if regression:
+            message = "Tests passed before the fix and fail after it. This fix caused a regression. Roll it back."
+        elif before is not None and before.status != "passed":
+            message = "Tests also did not pass before the fix, so the failure may not come from this fix."
+        else:
+            message = "Tests fail after the fix."
+
+    report = TestReport(
+        status=status, before=before, after=after, regression=regression, message=message
+    )
+    set_test_result(proposal_id, status, report.model_dump_json())
+    return report
+
+
 class ReviewRequest(BaseModel):
-      project_path: str
-      file: str
-      known_findings: list[Finding] = []
+    project_path: str
+    file: str
+    known_findings: list[Finding] = []
 
 
 @app.post("/ai-review", response_model=list[Finding])
 def ai_review(req: ReviewRequest):
-      root = Path(req.project_path)
-      if not root.is_dir():
-          raise HTTPException(status_code=400, detail=f"Not a folder: {req.project_path}")
-      try:
-          return review_file(root, req.file, req.known_findings)
-      except ReviewError as e:
-          raise HTTPException(status_code=422, detail=str(e))
-      except Exception as e:
-          raise HTTPException(status_code=503, detail=f"AI request failed: {e}")
+    root = Path(req.project_path)
+    if not root.is_dir():
+        raise HTTPException(status_code=400, detail=f"Not a folder: {req.project_path}")
+    try:
+        return review_file(root, req.file, req.known_findings)
+    except ReviewError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"AI request failed: {e}")

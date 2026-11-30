@@ -11,8 +11,10 @@ def scan(root: Path) -> list[Finding]:
     out = run_tool([
         sys.executable, "-m", "mypy", str(root),
         "--output", "json", "--ignore-missing-imports",
-        "--no-error-summary", "--exclude", "(^|/)venv/",
-    ])
+        "--no-error-summary",         
+        "--explicit-package-bases",
+        "--exclude", r"(^|/)(\.?venv|node_modules|\.git)/",
+    ], cwd=root)
 
     findings = []
     for raw in out.splitlines():

@@ -1,3 +1,6 @@
+from app.parser.project_parser import ProjectInfo, find_python_files, parse_project
+from app.scanners.base import normalize_path
+
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -35,6 +38,20 @@ SCANNERS = {
     "pip-audit": pip_audit_scanner.scan,
 }
 
+def resolve_project(raw: str) -> Path:
+    root = normalize_path(raw)
+    if not root.exists():
+        raise HTTPException(status_code=400, detail=f"Folder does not exist: {root}")
+    if root.is_file():
+        raise HTTPException(status_code=400, detail=f"That path is a file, not a folder: {root}")
+    try:
+        has_python = bool(find_python_files(root))
+    except PermissionError:
+        raise HTTPException(status_code=403, detail=f"No permission to read: {root}")
+    if not has_python:
+        raise HTTPException(status_code=400, detail=f"No Python files found in: {root}")
+    return root
+
 
 class ScanRequest(BaseModel):
     project_path: str
@@ -70,9 +87,7 @@ def health():
 
 @app.post("/scan", response_model=ScanResponse)
 def scan_project(req: ScanRequest):
-    root = Path(req.project_path)
-    if not root.is_dir():
-        raise HTTPException(status_code=400, detail=f"Not a folder: {req.project_path}")
+    root = resolve_project(req.project_path)
 
     project = parse_project(root)
 
@@ -88,12 +103,9 @@ def scan_project(req: ScanRequest):
     ordered = sorted(unique.values(), key=lambda f: (f.file, f.line))
     return ScanResponse(project=project, findings=ordered, tool_errors=tool_errors)
 
-
 @app.post("/explain", response_model=Explanation)
 def explain(req: ExplainRequest):
-    root = Path(req.project_path)
-    if not root.is_dir():
-        raise HTTPException(status_code=400, detail=f"Not a folder: {req.project_path}")
+    root = resolve_project(req.project_path)
     try:
         return explain_finding(req.finding, root)
     except Exception as e:
@@ -109,9 +121,7 @@ def _load(proposal_id: int):
 
 @app.post("/propose-fix", response_model=ProposalRecord)
 def propose(req: ExplainRequest):
-    root = Path(req.project_path)
-    if not root.is_dir():
-        raise HTTPException(status_code=400, detail=f"Not a folder: {req.project_path}")
+    root = resolve_project(req.project_path)
     try:
         proposal = propose_fix(req.finding, root)
     except FixError as e:
@@ -120,7 +130,7 @@ def propose(req: ExplainRequest):
         raise HTTPException(status_code=503, detail=f"AI request failed: {e}")
 
     proposal_id = save_proposal(
-        req.project_path, req.finding.model_dump_json(), proposal.model_dump_json()
+        str(root), req.finding.model_dump_json(), proposal.model_dump_json()
     )
     return ProposalRecord(id=proposal_id, status="pending", proposal=proposal)
 
@@ -159,19 +169,17 @@ def approve(proposal_id: int):
     )
 
 class ReviewRequest(BaseModel):
-      project_path: str
-      file: str
-      known_findings: list[Finding] = []
+    project_path: str
+    file: str
+    known_findings: list[Finding] = []
 
 
 @app.post("/ai-review", response_model=list[Finding])
 def ai_review(req: ReviewRequest):
-      root = Path(req.project_path)
-      if not root.is_dir():
-          raise HTTPException(status_code=400, detail=f"Not a folder: {req.project_path}")
-      try:
-          return review_file(root, req.file, req.known_findings)
-      except ReviewError as e:
-          raise HTTPException(status_code=422, detail=str(e))
-      except Exception as e:
-          raise HTTPException(status_code=503, detail=f"AI request failed: {e}")
+    root = resolve_project(req.project_path)
+    try:
+        return review_file(root, req.file, req.known_findings)
+    except ReviewError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"AI request failed: {e}")

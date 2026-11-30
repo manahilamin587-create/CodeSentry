@@ -97,6 +97,10 @@ export default function App() {
       resetDetail();
       setReviewNotes([]);
       setReviewSummary(null);
+      setFindings([]);
+      setProjectFiles([]);
+      setToolErrors({});
+      setScanned(false);
       const data = await api("/scan", {
         method: "POST",
         body: JSON.stringify({ project_path: projectPath }),

@@ -1,5 +1,5 @@
 from app.parser.project_parser import ProjectInfo, find_python_files, parse_project
-from app.scanners.base import normalize_path
+from app.scanners.base import ToolSkipped, normalize_path
 
 from pathlib import Path
 
@@ -67,10 +67,19 @@ class ScanRequest(BaseModel):
     project_path: str
 
 
+class ToolStatus(BaseModel):
+    status: str  # "ran", "skipped" or "failed"
+    reason: str = ""
+    findings: int = 0
+
+
 class ScanResponse(BaseModel):
     project: ProjectInfo
     findings: list[Finding]
     tool_errors: dict[str, str]
+    tool_status: dict[str, ToolStatus] = {}
+    files_scanned: int = 0
+    scanned_path: str = ""
 
 
 class ExplainRequest(BaseModel):
@@ -116,15 +125,28 @@ def scan_project(req: ScanRequest):
 
     findings: list[Finding] = []
     tool_errors: dict[str, str] = {}
+    tool_status: dict[str, ToolStatus] = {}
     for name, scan in SCANNERS.items():
         try:
-            findings.extend(scan(root))
+            found = scan(root)
+            findings.extend(found)
+            tool_status[name] = ToolStatus(status="ran", findings=len(found))
+        except ToolSkipped as e:
+            tool_status[name] = ToolStatus(status="skipped", reason=str(e))
         except Exception as e:  # one broken tool must not stop the others
             tool_errors[name] = str(e)
+            tool_status[name] = ToolStatus(status="failed", reason=str(e))
 
     unique = {f.id: f for f in findings}
     ordered = sorted(unique.values(), key=lambda f: (f.file, f.line))
-    return ScanResponse(project=project, findings=ordered, tool_errors=tool_errors)
+    return ScanResponse(
+        project=project,
+        findings=ordered,
+        tool_errors=tool_errors,
+        tool_status=tool_status,
+        files_scanned=len(project.files),
+        scanned_path=str(root),
+    )
 
 @app.post("/explain", response_model=Explanation)
 def explain(req: ExplainRequest):

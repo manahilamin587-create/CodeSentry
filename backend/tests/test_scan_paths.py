@@ -2,8 +2,8 @@ import pytest
 from fastapi import HTTPException
 
 from app.main import resolve_project
-from app.scanners import bandit_scanner, ruff_scanner
-from app.scanners.base import normalize_path
+from app.scanners import bandit_scanner, pip_audit_scanner, ruff_scanner
+from app.scanners.base import ToolSkipped, normalize_path
 
 
 def make_project(tmp_path):
@@ -52,3 +52,9 @@ def test_no_python_files(tmp_path):  # S3
     with pytest.raises(HTTPException) as e:
         resolve_project(str(tmp_path))
     assert "No Python files" in e.value.detail
+
+
+def test_pip_audit_skipped_without_requirements(tmp_path):
+    (tmp_path / "a.py").write_text("x = 1\n")
+    with pytest.raises(ToolSkipped):
+        pip_audit_scanner.scan(tmp_path)

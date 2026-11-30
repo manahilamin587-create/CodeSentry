@@ -1,6 +1,9 @@
 import subprocess
 from pathlib import Path
 
+class ToolSkipped(Exception):
+    """Raised when a tool has nothing to do. This is not an error."""
+
 
 def normalize_path(raw: str) -> Path:
     """Clean quotes/spaces, expand ~, return an absolute path."""

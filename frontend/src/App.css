@@ -257,3 +257,40 @@ pre {
     grid-template-columns: 1fr;
   }
 }
+
+.info {
+  background: #e8f0ff;
+  border: 1px solid #b7ccf5;
+  color: #1c3d7a;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.tool.ai {
+  color: #7a3cff;
+  font-weight: 700;
+}
+
+.success {
+  background: #e6f6ec;
+  border: 1px solid #a9dcbb;
+  color: #14532d;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.success p {
+  margin: 6px 0 0;
+}
+
+.success .note {
+  font-size: 13px;
+  color: #3d6b50;
+}
+
+.card.review {
+  background: #f4f0ff;
+  border-color: #d6c9ff;
+}

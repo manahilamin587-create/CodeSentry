@@ -1,4 +1,5 @@
 from enum import Enum
+
 from pydantic import BaseModel, Field
 
 
@@ -15,7 +16,7 @@ class Severity(str, Enum):
 
 class Finding(BaseModel):
     id: str = Field(description="Unique id, e.g. bandit-B608-db.py-3")
-    tool: str = Field(description="bandit, ruff, mypy, pip-audit, semgrep")
+    tool: str = Field(description="bandit, ruff, mypy, pip-audit, semgrep, ai-review")
     category: Category
     rule_id: str
     severity: Severity
@@ -23,3 +24,6 @@ class Finding(BaseModel):
     line: int
     message: str
     code_snippet: str = ""
+    details: str = Field(
+        default="", description="Plain-language explanation (filled by AI review)"
+    )

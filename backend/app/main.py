@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from app.ai.applier import ApplyError, apply_proposal
 from app.ai.explainer import Explanation, explain_finding
 from app.ai.fixer import FixError, Proposal, propose_fix
+from app.ai.reviewer import ReviewError, review_file
 from app.db import get_proposal, init_db, save_proposal, set_status
 from app.models.finding import Finding
 from fastapi.middleware.cors import CORSMiddleware
@@ -156,3 +157,21 @@ def approve(proposal_id: int):
         status="applied",
         message="Fix approved and applied. Tests have not been run yet.",
     )
+
+class ReviewRequest(BaseModel):
+      project_path: str
+      file: str
+      known_findings: list[Finding] = []
+
+
+@app.post("/ai-review", response_model=list[Finding])
+def ai_review(req: ReviewRequest):
+      root = Path(req.project_path)
+      if not root.is_dir():
+          raise HTTPException(status_code=400, detail=f"Not a folder: {req.project_path}")
+      try:
+          return review_file(root, req.file, req.known_findings)
+      except ReviewError as e:
+          raise HTTPException(status_code=422, detail=str(e))
+      except Exception as e:
+          raise HTTPException(status_code=503, detail=f"AI request failed: {e}")

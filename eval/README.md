@@ -42,3 +42,14 @@ git checkout -- samples                    # restore the buggy samples after any
 - Run only on `samples/` or the agreed outside project.
 - Always restore the samples afterwards.
 - Never edit a CSV by hand except the labelling columns.
+
+## Raw files written by `run_eval.py` (Member 3)
+
+| File | Rows | Used by |
+|---|---|---|
+| `raw_scan.csv` | One row per finding, plus one row per answer-key item nobody found. Extra columns after the agreed ones: `key_id`, `category`, `rule_id`, `file`, `line`, `severity`, `suggested_label` (TP, FP or FN from an automatic match; Member 1 checks it) | Member 1 labels it into `bug_results.csv` and `security_results.csv` |
+| `raw_timing.csv` | One row per project and timed run (3 runs by default) | Analysis-time metric |
+| `raw_pipeline.csv` | Only with `--fix N`: propose, approve, test and rollback seconds and the test result | Step timings for the report |
+
+Run it: `python eval/run_eval.py`. Options: `--samples NAME...`, `--runs 3`, `--ai-review`, `--fix N`, `--outside "path"`.
+The runner only accepts folders inside `samples/` or one given with `--outside`. Fix steps run on temporary copies, so samples are never changed.

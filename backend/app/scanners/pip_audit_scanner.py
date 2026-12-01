@@ -4,7 +4,7 @@ from pathlib import Path
 
 from app.models.finding import Category, Finding, Severity
 from app.parser.project_parser import IGNORED_DIRS
-from app.scanners.base import ToolSkipped, run_tool
+from app.scanners.base import ToolSkipped, resolve_target, run_tool
 
 
 def _line_of(req_file: Path, package: str) -> int:
@@ -14,13 +14,20 @@ def _line_of(req_file: Path, package: str) -> int:
     return 1
 
 
-def scan(root: Path) -> list[Finding]:
+def scan(root: Path, only_file: str | None = None) -> list[Finding]:
     """Check pinned dependencies against known vulnerabilities. Needs internet."""
     root = Path(root).resolve()
     findings = []
     found_requirements = False
 
-    for req in root.rglob("requirements*.txt"):
+    if only_file:
+        target = resolve_target(root, only_file)
+        is_req = target.name.startswith("requirements") and target.suffix == ".txt"
+        candidates = [target] if is_req else []
+    else:
+        candidates = list(root.rglob("requirements*.txt"))
+
+    for req in candidates:
         rel_parts = req.relative_to(root).parts
         if any(part in IGNORED_DIRS for part in rel_parts):
             continue
@@ -54,6 +61,8 @@ def scan(root: Path) -> list[Finding]:
                 ))
 
     if not found_requirements:
-        raise ToolSkipped("no requirements.txt found")
+        raise ToolSkipped(
+            "not a requirements file" if only_file else "no requirements.txt found"
+        )
     # pip-audit can report the same vulnerability more than once
     return list({f.id: f for f in findings}.values())

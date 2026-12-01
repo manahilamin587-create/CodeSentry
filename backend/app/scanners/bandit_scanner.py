@@ -3,16 +3,17 @@ import sys
 from pathlib import Path
 
 from app.models.finding import Category, Finding, Severity
-from app.scanners.base import relative_path, run_tool
+from app.scanners.base import relative_path, resolve_target, run_tool
 
 EXCLUDES = "*/.venv/*,*/venv/*,*/node_modules/*,*/.git/*"
 
 
-def scan(root: Path) -> list[Finding]:
+def scan(root: Path, only_file: str | None = None) -> list[Finding]:
     root = Path(root).resolve()
+    target = resolve_target(root, only_file)
     out = run_tool([
-        sys.executable, "-m", "bandit", "-r", str(root),
-        "-f", "json", "-q", "-x", EXCLUDES,"-s", "B101",
+        sys.executable, "-m", "bandit", "-r", str(target),
+        "-f", "json", "-q", "-x", EXCLUDES, "-s", "B101",
     ], cwd=root)
     if not out.strip():
         return []

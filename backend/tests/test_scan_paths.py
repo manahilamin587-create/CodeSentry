@@ -1,7 +1,7 @@
 import pytest
 from fastapi import HTTPException
 
-from app.main import resolve_project
+from app.main import browse, resolve_project
 from app.scanners import bandit_scanner, pip_audit_scanner, ruff_scanner
 from app.scanners.base import ToolSkipped, normalize_path
 
@@ -58,3 +58,36 @@ def test_pip_audit_skipped_without_requirements(tmp_path):
     (tmp_path / "a.py").write_text("x = 1\n")
     with pytest.raises(ToolSkipped):
         pip_audit_scanner.scan(tmp_path)
+
+
+def test_scan_only_one_file(tmp_path):
+    proj = make_project(tmp_path)  # app.py contains eval
+    (proj / "other.py").write_text("import os\n")  # unused import
+    only_other = ruff_scanner.scan(proj, only_file="other.py")
+    assert only_other and all(f.file == "other.py" for f in only_other)
+    assert ruff_scanner.scan(proj, only_file="app.py") == []
+    assert bandit_scanner.scan(proj, only_file="other.py") == []
+    bandit_app = bandit_scanner.scan(proj, only_file="app.py")
+    assert any(f.rule_id == "B307" for f in bandit_app)
+
+
+def test_only_file_cannot_escape_project(tmp_path):
+    proj = make_project(tmp_path)
+    (tmp_path / "outside.py").write_text("x = 1\n")
+    with pytest.raises(ValueError):
+        ruff_scanner.scan(proj, only_file="../outside.py")
+
+
+def test_browse_lists_visible_subfolders(tmp_path):
+    for name in ("b", "a", ".git", "node_modules"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "x.py").write_text("x = 1\n")
+    res = browse(str(tmp_path))
+    assert res.folders == ["a", "b"]
+    assert res.has_python is True
+    assert res.parent == str(tmp_path.parent)
+
+
+def test_browse_missing_folder(tmp_path):
+    with pytest.raises(HTTPException):
+        browse(str(tmp_path / "nope"))

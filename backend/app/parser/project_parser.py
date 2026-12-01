@@ -51,7 +51,7 @@ def analyze_file(path: Path, root: Path) -> FileInfo:
         return FileInfo(path=rel, skipped=f"cannot read file ({e.strerror or 'error'})")
     info = FileInfo(path=rel, lines=len(source.splitlines()))
     try:
-        tree = ast.parse(source)
+        tree = ast.parse(source.lstrip("\ufeff"))
     except SyntaxError as e:
         info.parse_error = f"line {e.lineno}: {e.msg}"
         return info

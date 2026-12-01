@@ -81,13 +81,13 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
     if fixed_block.strip() == original_block.strip():
         raise FixError("The AI proposed no change.")
 
-    # Rebuild the whole file and make sure it is still valid Python
+        # Rebuild the whole file and make sure it is still valid Python
     new_lines = lines[: start - 1] + fixed_block.splitlines() + lines[end:]
     try:
-        ast.parse("\n".join(new_lines) + "\n")
+        ast.parse(("\n".join(new_lines) + "\n").lstrip("\ufeff"))
     except SyntaxError as e:
         raise FixError(
-            f"The proposed fix is not valid Python (line {e.lineno}), so it was rejected."
+            f"The proposed fix is not valid Python (line {e.lineno}: {e.msg}), so it was rejected."
         )
 
     diff = "\n".join(

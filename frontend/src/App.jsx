@@ -2,11 +2,13 @@ import { useState } from "react";
 import "./App.css";
 import useScanSession from "./hooks/useScanSession";
 import ScanPage from "./pages/ScanPage";
+import FindingsPage from "./pages/FindingsPage";
 import AuditPage from "./pages/AuditPage";
 import IntegrityPage from "./pages/IntegrityPage";
 
 const TABS = [
   { id: "scan", label: "Scan & Fix" },
+  { id: "findings", label: "Findings" },
   { id: "audit", label: "Audit trail" },
   { id: "integrity", label: "Integrity" },
 ];
@@ -35,6 +37,7 @@ export default function App() {
       </nav>
 
       {tab === "scan" && <ScanPage session={session} />}
+      {tab === "findings" && <FindingsPage session={session} />}
       {tab === "audit" && <AuditPage />}
       {tab === "integrity" && <IntegrityPage />}
     </div>

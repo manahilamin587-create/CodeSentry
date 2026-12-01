@@ -1,0 +1,10 @@
+Model: qwen/qwen3.8-27b
+Findings tried: 13
+Fixes proposed: 92.3% (12/13)
+Fixes passing tests (of proposed): 100.0% (12/12)
+Fixes passing tests (of applied): 100.0% (12/12)
+Applied but no tests to verify: 0
+Regression rate (of applied): 0.0% (0/12)
+Approval-policy compliance: 100.0% (12/12)
+Original finding gone after fix (of re-checkable): 91.7% (11/12)
+Average time to propose a fix: 2.2s

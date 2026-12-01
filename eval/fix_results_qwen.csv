@@ -1,0 +1,14 @@
+model,project,tool,rule_id,file,line,fix_proposed,note,unchanged_before_approval,unchanged_after_reject,applied,baseline_tests,after_tests,status,regression,finding_resolved,propose_seconds,error
+qwen/qwen3.8-27b,samples,bandit,B104,sample_app2/app.py,21,True,"Change the host binding from ""0.0.0.0"" to ""127.0.0.1"" to prevent binding to all interfaces.",True,True,True,passed,passed,tested-pass,False,True,16.2,
+qwen/qwen3.8-27b,samples,bandit,B105,sample_app1/config.py,1,True,Replaced hardcoded credentials with environment variable lookups.,True,True,True,passed,passed,tested-pass,False,True,6.3,
+qwen/qwen3.8-27b,samples,bandit,B201,sample_app2/app.py,21,True,Removed the debug=True parameter from the app.run call to prevent exposing the Werkzeug debugger.,True,True,True,passed,passed,tested-pass,False,True,0.6,
+qwen/qwen3.8-27b,samples,bandit,B307,sample_app1/utils.py,14,True,Replaced eval with ast.literal_eval to prevent arbitrary code execution.,True,True,True,passed,passed,tested-pass,False,True,0.5,
+qwen/qwen3.8-27b,samples,bandit,B324,sample_app2/app.py,12,True,Add usedforsecurity=False to the MD5 hash call to indicate non-security usage.,True,True,True,passed,passed,tested-pass,False,True,0.5,
+qwen/qwen3.8-27b,samples,bandit,B404,sample_app1/utils.py,2,True,Replaced os.system with subprocess.run using a list argument to prevent shell injection.,True,True,True,passed,passed,tested-pass,False,False,0.4,
+qwen/qwen3.8-27b,samples,bandit,B506,sample_app2/app.py,17,True,Replaced unsafe yaml.load with yaml.safe_load to prevent arbitrary object instantiation.,True,True,True,passed,passed,tested-pass,False,True,0.4,
+qwen/qwen3.8-27b,samples,bandit,B602,sample_app1/utils.py,10,True,Removed shell=True to prevent shell injection vulnerabilities.,True,True,True,passed,passed,tested-pass,False,True,0.9,
+qwen/qwen3.8-27b,samples,bandit,B605,sample_app1/utils.py,6,True,Replaced os.system with subprocess.run using a list of arguments to prevent shell injection.,True,True,True,passed,passed,tested-pass,False,True,0.3,
+qwen/qwen3.8-27b,samples,mypy,return-value,sample_app1/bugs.py,13,True,Changed the return type annotation to `str` to match the actual return value.,True,True,True,passed,passed,tested-pass,False,True,0.3,
+qwen/qwen3.8-27b,samples,ruff,F401,sample_app1/bugs.py,1,True,Removed unused import `json`,True,True,True,passed,passed,tested-pass,False,True,0.3,
+qwen/qwen3.8-27b,samples,ruff,F401,sample_app1/bugs.py,2,True,Removed the unused `sys` import.,True,True,True,passed,passed,tested-pass,False,True,0.3,
+qwen/qwen3.8-27b,samples,ruff,F821,sample_app1/bugs.py,17,False,,,,,,,,,,0.6,"cannot fix: CANNOT_FIX The variable `undefined_var` is not defined in the provided block, and its intended value or source is unknown."

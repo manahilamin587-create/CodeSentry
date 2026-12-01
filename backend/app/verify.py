@@ -36,8 +36,11 @@ def verify_fix(root: Path, finding: Finding, proposal: Proposal, scanners: dict)
         f for f in after
         if f.file == finding.file and proposal.start_line <= f.line <= max(new_end, proposal.start_line)
     ]
-    still = [f for f in in_block if f.rule_id == finding.rule_id]
-    others = [f for f in in_block if f.rule_id != finding.rule_id]
+    def is_original(f):
+        return f.rule_id == finding.rule_id and f.message == finding.message
+
+    still = [f for f in in_block if is_original(f)]
+    others = [f for f in in_block if not is_original(f)]
 
     if still:
         message = "The original finding is still reported after the fix."

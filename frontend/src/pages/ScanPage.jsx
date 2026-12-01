@@ -67,6 +67,7 @@ export default function ScanPage({ session: s }) {
           onExplain={s.explain}
           onPropose={s.proposeFix}
           onDecide={s.decide}
+          onStatusChange={s.setRecordStatus}
         />
       </div>
     </>

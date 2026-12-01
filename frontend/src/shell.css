@@ -1,0 +1,10 @@
+.tabs { display: flex; gap: 8px; margin: 16px 0; border-bottom: 1px solid #d9dde5; }
+.tab { background: none; border: none; padding: 8px 14px; cursor: pointer; color: #5b6475; border-bottom: 2px solid transparent; }
+.tab.active { color: #1d2330; font-weight: 600; border-bottom-color: #2f5be7; }
+.hash { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.audit-table { width: 100%; border-collapse: collapse; }
+.audit-table th, .audit-table td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ee; font-size: 14px; }
+.verify { font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+.verify.ok { background: #e3f6ea; color: #14753d; }
+.verify.mismatch { background: #fde8e8; color: #b42318; }
+.verify.pending, .verify.chain_unreachable { background: #fff4d6; color: #8a5a00; }

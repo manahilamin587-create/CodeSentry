@@ -1,0 +1,46 @@
+from fastapi import APIRouter, HTTPException
+
+from app.audit import chain, service, store
+from app.audit.record import AuditEntry, AuditRecord, VerifyReport
+
+store.init_audit_table()
+service.resync_after_restart()
+
+router = APIRouter(prefix="/audit", tags=["audit"])
+
+
+@router.post("", response_model=AuditEntry, status_code=201)
+def create_audit_record(rec: AuditRecord):
+    return service.create(rec)
+
+
+@router.get("", response_model=list[AuditEntry])
+def list_audit_records():
+    return store.list_records()
+
+
+# Registered before any /{id} route so "verify" is never read as an id.
+@router.get("/verify", response_model=VerifyReport)
+def verify_audit_records():
+    return service.verify_all()
+
+
+@router.post("/retry", response_model=list[AuditEntry])
+def retry_pending():
+    service.flush_pending()
+    return store.list_records()
+
+
+@router.post("/demo/tamper/{record_id}")
+def demo_tamper(record_id: int):
+    """DEMO ONLY: alters a stored record so the integrity check fails."""
+    if not store.tamper_record(record_id):
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"record_id": record_id, "message": "Record altered (demo)."}
+
+
+@router.post("/demo/chain/{state}")
+def demo_chain(state: str):
+    """DEMO ONLY: /audit/demo/chain/off simulates a stopped chain, /on restores it."""
+    chain.set_enabled(state == "on")
+    return {"chain_enabled": chain.is_enabled()}

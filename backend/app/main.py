@@ -33,7 +33,10 @@ from app.scanners import (
 
 app = FastAPI(title="CodeSentry", version="0.1.0")
 init_db()
-
+from app.audit.router import router as audit_router
+...
+init_db()
+app.include_router(audit_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],

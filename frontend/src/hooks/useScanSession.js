@@ -2,6 +2,16 @@ import { useState } from "react";
 import { api, sleep, sortFindings } from "../api";
 
 const REVIEW_PAUSE_MS = 10000; // keeps us under the free AI token limit
+const RECENT_KEY = "codesentry.recentProjects";
+
+function loadRecent() {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    return Array.isArray(list) ? list.slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
 
 // All scan/fix state lives here so it survives switching tabs.
 export default function useScanSession() {
@@ -21,6 +31,19 @@ export default function useScanSession() {
   const [reviewNotes, setReviewNotes] = useState([]);
   const [reviewSummary, setReviewSummary] = useState(null);
   const [error, setError] = useState("");
+  const [recent, setRecent] = useState(loadRecent);
+
+  function rememberProject(path) {
+    setRecent((old) => {
+      const next = [path, ...old.filter((p) => p !== path)].slice(0, 5);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        /* storage not available: keep the list in memory only */
+      }
+      return next;
+    });
+  }
 
   function resetDetail() {
     setExplanation(null);
@@ -53,23 +76,29 @@ export default function useScanSession() {
       resetDetail();
       setReviewNotes([]);
       setReviewSummary(null);
-        setScanInfo(null);
+      // clear the previous result so an error never shows old findings
+      setFindings([]);
+      setProjectFiles([]);
+      setToolErrors({});
+      setScanInfo(null);
+      setScanned(false);
       const data = await api("/scan", {
         method: "POST",
         body: JSON.stringify({ project_path: projectPath }),
       });
-      setScannedPath(projectPath);
+      setScannedPath(data.scanned_path);
       setFindings(data.findings);
       setProjectFiles(
         data.project.files.map((f) => f.path).filter((p) => p.endsWith(".py"))
       );
       setToolErrors(data.tool_errors);
       setScanInfo({
-  path: data.scanned_path,
-  files: data.files_scanned,
-  tools: data.tool_status,
-});
+        path: data.scanned_path,
+        files: data.files_scanned,
+        tools: data.tool_status,
+      });
       setScanned(true);
+      rememberProject(data.scanned_path);
     });
 
   const aiReview = () =>
@@ -142,13 +171,35 @@ export default function useScanSession() {
       setDecision(data);
       setRecord({ ...record, status: data.status });
     });
-    const setRecordStatus = (status) => setRecord((r) => ({ ...r, status }));
+
+  const setRecordStatus = (status) => setRecord((r) => ({ ...r, status }));
 
   return {
-    projectPath, setProjectPath, scannedPath, findings, projectFiles, toolErrors,scanInfo,
-    scanned, selected, explanation, record, decision, busy, progress,
-    reviewNotes, reviewSummary, error,
-    select, scan, aiReview, explain, proposeFix, decide,setRecordStatus,
+    projectPath,
+    setProjectPath,
+    scannedPath,
+    findings,
+    projectFiles,
+    toolErrors,
+    scanInfo,
+    scanned,
+    selected,
+    explanation,
+    record,
+    decision,
+    busy,
+    progress,
+    reviewNotes,
+    reviewSummary,
+    error,
+    recent,
+    select,
+    scan,
+    aiReview,
+    explain,
+    proposeFix,
+    decide,
+    setRecordStatus,
     isPython: selected?.file.endsWith(".py"),
     allClear: scanned && findings.length === 0,
   };

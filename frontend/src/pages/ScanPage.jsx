@@ -1,7 +1,12 @@
+import { useState } from "react";
 import FindingsPanel from "../components/FindingsPanel";
 import DetailPanel from "../components/DetailPanel";
+import FolderBrowser from "../components/FolderBrowser";
+
+const shortName = (p) => p.split(/[\\/]/).filter(Boolean).pop() || p;
 
 export default function ScanPage({ session: s }) {
+  const [browsing, setBrowsing] = useState(false);
   const toolErrorList = Object.entries(s.toolErrors);
 
   return (
@@ -12,6 +17,13 @@ export default function ScanPage({ session: s }) {
           onChange={(e) => s.setProjectPath(e.target.value)}
           placeholder="Project folder, e.g. C:/Projects/my-app"
         />
+        <button
+          className="btn"
+          onClick={() => setBrowsing((b) => !b)}
+          disabled={s.busy !== ""}
+        >
+          Browse
+        </button>
         <button
           className="btn primary"
           onClick={s.scan}
@@ -28,6 +40,34 @@ export default function ScanPage({ session: s }) {
           {s.busy === "review" ? "Reviewing…" : "AI review"}
         </button>
       </div>
+
+      {browsing && (
+        <FolderBrowser
+          startPath={s.projectPath}
+          onChoose={(path) => {
+            s.setProjectPath(path);
+            setBrowsing(false);
+          }}
+          onClose={() => setBrowsing(false)}
+        />
+      )}
+
+      {s.recent.length > 0 && (
+        <div className="recent">
+          <span className="recent-label">Recent:</span>
+          {s.recent.map((p) => (
+            <button
+              key={p}
+              className="btn"
+              title={p}
+              onClick={() => s.setProjectPath(p)}
+              disabled={s.busy !== ""}
+            >
+              {shortName(p)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {s.progress && <div className="info">{s.progress}</div>}
       {s.error && <div className="error">{s.error}</div>}

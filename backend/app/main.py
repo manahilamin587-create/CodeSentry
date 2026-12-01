@@ -1,5 +1,6 @@
 from app.parser.project_parser import IGNORED_DIRS, ProjectInfo, find_python_files, parse_project
 from app.scanners.base import ToolSkipped, normalize_path
+from app.scanners.dedupe import dedupe_findings
 
 from pathlib import Path
 import hashlib
@@ -117,6 +118,7 @@ class ScanResponse(BaseModel):
     tool_status: dict[str, ToolStatus] = {}
     files_scanned: int = 0
     scanned_path: str = ""
+    skipped_files: dict[str, str] = {}
 
 
 class ExplainRequest(BaseModel):
@@ -175,7 +177,8 @@ def scan_project(req: ScanRequest):
             tool_status[name] = ToolStatus(status="failed", reason=str(e))
 
     unique = {f.id: f for f in findings}
-    ordered = sorted(unique.values(), key=lambda f: (f.file, f.line))
+    ordered = dedupe_findings(list(unique.values()))
+    skipped = {f.path: f.skipped for f in project.files if f.skipped}
     return ScanResponse(
         project=project,
         findings=ordered,
@@ -183,6 +186,7 @@ def scan_project(req: ScanRequest):
         tool_status=tool_status,
         files_scanned=len(project.files),
         scanned_path=str(root),
+        skipped_files=skipped,
     )
 
 @app.post("/explain", response_model=Explanation)

@@ -9,6 +9,7 @@ IGNORED_DIRS = {
     ".mypy_cache", ".ruff_cache", ".pytest_cache",
 }
 
+MAX_FILE_BYTES = 1_000_000  # larger files are skipped with a visible reason
 
 class FileInfo(BaseModel):
     path: str
@@ -17,6 +18,7 @@ class FileInfo(BaseModel):
     functions: list[str] = []
     classes: list[str] = []
     parse_error: str | None = None
+    skipped: str | None = None
 
 
 class ProjectInfo(BaseModel):
@@ -35,7 +37,18 @@ def find_python_files(root: Path) -> list[Path]:
 
 def analyze_file(path: Path, root: Path) -> FileInfo:
     rel = str(path.relative_to(root)).replace("\\", "/")
-    source = path.read_text(encoding="utf-8", errors="replace")
+    try:
+        size = path.stat().st_size
+        if size > MAX_FILE_BYTES:
+            return FileInfo(
+                path=rel,
+                skipped=f"file too large ({size // 1000} KB, limit {MAX_FILE_BYTES // 1000} KB)",
+            )
+        source = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return FileInfo(path=rel, skipped="not UTF-8 text")
+    except OSError as e:
+        return FileInfo(path=rel, skipped=f"cannot read file ({e.strerror or 'error'})")
     info = FileInfo(path=rel, lines=len(source.splitlines()))
     try:
         tree = ast.parse(source)

@@ -46,8 +46,11 @@ Rules for using it:
 | K28 | sample_app5/files.py | 12 | security | HIGH | requests call with verify=False |
 | K29 | sample_app5/files.py | 16 | bug | LOW | File opened and never closed (classic tools may miss this) |
 | K30 | sample_app5/files.py | 23 | bug | MEDIUM | Returns None where str is declared |
+| K31 | sample_pkg/src/inventory/stock.py | 2 | bug | LOW | Unused import os |
+| K32 | sample_pkg/src/inventory/stock.py | 17 | security | LOW | Hardcoded password |
+| K33 | sample_pkg/src/inventory/report.py | 2 | bug | MEDIUM | str + float type error |
 
-Totals: 30 planted problems (17 security, 13 bug) in 5 sample projects.
+Totals: 33 planted problems (19 security, 14 bug) in 6 sample projects.
 `sample_clean` has no planted problems and must report zero findings.
 
 ## Added after review

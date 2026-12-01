@@ -1,3 +1,6 @@
+import FindingsFilters from "./FindingsFilters";
+import useFindingFilters from "../hooks/useFindingFilters";
+
 export default function FindingsPanel({
   scanned,
   scanInfo,
@@ -6,6 +9,9 @@ export default function FindingsPanel({
   selected,
   onSelect,
 }) {
+  const filters = useFindingFilters(findings);
+  const shown = filters.visible;
+
   return (
     <div className="panel">
       <h2>Findings {scanned && `(${findings.length})`}</h2>
@@ -35,7 +41,13 @@ export default function FindingsPanel({
           </p>
         </div>
       )}
-      {findings.map((f) => (
+      {findings.length > 0 && (
+        <FindingsFilters filters={filters} total={findings.length} shown={shown.length} />
+      )}
+      {findings.length > 0 && shown.length === 0 && (
+        <p className="empty">No findings match the filters.</p>
+      )}
+      {shown.map((f) => (
         <div
           key={f.id}
           className={`finding ${selected?.id === f.id ? "active" : ""}`}

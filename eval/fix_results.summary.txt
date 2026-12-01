@@ -6,5 +6,5 @@ Fixes passing tests (of applied): 100.0% (13/13)
 Applied but no tests to verify: 0
 Regression rate (of applied): 0.0% (0/13)
 Approval-policy compliance: 100.0% (13/13)
-Original finding gone after fix (of re-checkable): 76.9% (10/13)
-Average time to propose a fix: 0.8s
+Original finding gone after fix (of re-checkable): 92.3% (12/13)
+Average time to propose a fix: 0.9s

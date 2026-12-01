@@ -6,6 +6,7 @@ from fastapi import HTTPException
 
 from app import db, main
 from app.ai.fixer import Proposal
+from app.audit import store
 from app.runner.test_runner import run_tests
 
 ORIGINAL = "def add(a, b):\n    return a + b\n"
@@ -16,9 +17,10 @@ BAD_FIX = "def add(a, b):\n    return a - b"
 
 @pytest.fixture(autouse=True)
 def temp_db(tmp_path, monkeypatch):
-    """Every test gets its own empty database, so real data is never touched."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "audit.db")
+    store.init_audit_table()
 
 
 def make_project(tmp_path, with_tests=True):

@@ -5,16 +5,18 @@ from fastapi import HTTPException
 
 from app import db, main
 from app.ai.fixer import Proposal
+from app.audit import store
 from app.scanners import ruff_scanner
 
 SOURCE = "import os\n\n\ndef add(a, b):\n    return a + b\n"
 TWO_IMPORTS = "import os\nimport sys\n\n\ndef add(a, b):\n    return a + b\n"
 
-
 @pytest.fixture(autouse=True)
 def temp_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "audit.db")
+    store.init_audit_table()
 
 
 def make(tmp_path, fixed_block, tool=None, source=SOURCE, pick=""):

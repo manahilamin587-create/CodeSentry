@@ -12,7 +12,6 @@ export default function useScanSession() {
   const [toolErrors, setToolErrors] = useState({});
   const [scanInfo, setScanInfo] = useState(null);
   const [scanned, setScanned] = useState(false);
-  setScanInfo(null);
   const [selected, setSelected] = useState(null);
   const [explanation, setExplanation] = useState(null);
   const [record, setRecord] = useState(null);
@@ -54,6 +53,7 @@ export default function useScanSession() {
       resetDetail();
       setReviewNotes([]);
       setReviewSummary(null);
+        setScanInfo(null);
       const data = await api("/scan", {
         method: "POST",
         body: JSON.stringify({ project_path: projectPath }),
@@ -142,12 +142,13 @@ export default function useScanSession() {
       setDecision(data);
       setRecord({ ...record, status: data.status });
     });
+    const setRecordStatus = (status) => setRecord((r) => ({ ...r, status }));
 
   return {
     projectPath, setProjectPath, scannedPath, findings, projectFiles, toolErrors,scanInfo,
     scanned, selected, explanation, record, decision, busy, progress,
     reviewNotes, reviewSummary, error,
-    select, scan, aiReview, explain, proposeFix, decide,
+    select, scan, aiReview, explain, proposeFix, decide,setRecordStatus,
     isPython: selected?.file.endsWith(".py"),
     allClear: scanned && findings.length === 0,
   };

@@ -1,3 +1,5 @@
+import FixPanel from "./FixPanel";
+import { api } from "../api";
 function Diff({ text }) {
   return (
     <pre className="diff">
@@ -27,6 +29,7 @@ export default function DetailPanel({
   onExplain,
   onPropose,
   onDecide,
+  onStatusChange,
 }) {
   return (
     <div className="panel">
@@ -113,6 +116,15 @@ export default function DetailPanel({
                 </div>
               )}
               {decision && <p>{decision.message}</p>}
+              {record.status !== "pending" && record.status !== "rejected" && (
+  <FixPanel
+    key={record.id}
+    api={api}
+    proposalId={record.id}
+    status={record.status}
+    onStatusChange={onStatusChange}
+  />
+)}
             </div>
           )}
         </>

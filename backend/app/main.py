@@ -12,6 +12,7 @@ from app.ai.explainer import Explanation, explain_finding
 from app.ai.fixer import FixError, Proposal, propose_fix
 from app.gitops import GitError, commit_fix
 from app.ai.reviewer import ReviewError, review_file
+from app.verify import VerifyResult, verify_fix
 from app.db import (
     get_proposal,
     init_db,
@@ -301,6 +302,17 @@ def commit(proposal_id: int):
             f"To go back, run: git checkout {info['previous_branch']}"
         ),
     )
+
+@app.post("/proposals/{proposal_id}/verify", response_model=VerifyResult)
+def verify(proposal_id: int):
+    row, proposal = _load(proposal_id)
+    if row["status"] not in ("applied", "tested-pass", "tested-fail"):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Only an applied fix can be verified. Status is {row['status']}.",
+        )
+    finding = Finding.model_validate_json(row["finding_json"])
+    return verify_fix(Path(row["project_path"]), finding, proposal, SCANNERS)
 
 class ReviewRequest(BaseModel):
     project_path: str

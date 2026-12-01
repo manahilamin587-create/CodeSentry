@@ -10,7 +10,9 @@ export default function useScanSession() {
   const [findings, setFindings] = useState([]);
   const [projectFiles, setProjectFiles] = useState([]);
   const [toolErrors, setToolErrors] = useState({});
+  const [scanInfo, setScanInfo] = useState(null);
   const [scanned, setScanned] = useState(false);
+  setScanInfo(null);
   const [selected, setSelected] = useState(null);
   const [explanation, setExplanation] = useState(null);
   const [record, setRecord] = useState(null);
@@ -62,6 +64,11 @@ export default function useScanSession() {
         data.project.files.map((f) => f.path).filter((p) => p.endsWith(".py"))
       );
       setToolErrors(data.tool_errors);
+      setScanInfo({
+  path: data.scanned_path,
+  files: data.files_scanned,
+  tools: data.tool_status,
+});
       setScanned(true);
     });
 
@@ -137,7 +144,7 @@ export default function useScanSession() {
     });
 
   return {
-    projectPath, setProjectPath, scannedPath, findings, projectFiles, toolErrors,
+    projectPath, setProjectPath, scannedPath, findings, projectFiles, toolErrors,scanInfo,
     scanned, selected, explanation, record, decision, busy, progress,
     reviewNotes, reviewSummary, error,
     select, scan, aiReview, explain, proposeFix, decide,

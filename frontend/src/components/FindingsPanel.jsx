@@ -1,7 +1,7 @@
 export default function FindingsPanel({
   scanned,
+  scanInfo,
   findings,
-  projectFiles,
   allClear,
   selected,
   onSelect,
@@ -10,7 +10,22 @@ export default function FindingsPanel({
     <div className="panel">
       <h2>Findings {scanned && `(${findings.length})`}</h2>
       {!scanned && <p className="empty">Scan a project to see its findings.</p>}
-      {scanned && <p className="empty">Scanned {projectFiles.length} Python file(s).</p>}
+      {scanned && scanInfo && (
+        <>
+          <p className="empty">
+            Scanned {scanInfo.files} Python file(s) in {scanInfo.path}
+          </p>
+          <ul className="tool-status">
+            {Object.entries(scanInfo.tools).map(([name, t]) => (
+              <li key={name}>
+                <strong>{name}</strong>: {t.status}
+                {t.status === "ran" && ` (${t.findings} finding(s))`}
+                {t.reason && ` - ${t.reason}`}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {allClear && (
         <div className="success">
           <strong>✓ Everything looks fine.</strong>

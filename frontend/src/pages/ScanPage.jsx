@@ -51,7 +51,7 @@ export default function ScanPage({ session: s }) {
         <FindingsPanel
           scanned={s.scanned}
           findings={s.findings}
-          projectFiles={s.projectFiles}
+          scanInfo={s.scanInfo}
           allClear={s.allClear}
           selected={s.selected}
           onSelect={s.select}

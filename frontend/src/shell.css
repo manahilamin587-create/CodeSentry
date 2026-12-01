@@ -8,3 +8,6 @@
 .verify.ok { background: #e3f6ea; color: #14753d; }
 .verify.mismatch { background: #fde8e8; color: #b42318; }
 .verify.pending, .verify.chain_unreachable { background: #fff4d6; color: #8a5a00; }
+.status-ok { color: #2e9e5b; }
+.status-bad { color: #d64545; font-weight: 600; }
+.status-wait { color: #d9992b; }

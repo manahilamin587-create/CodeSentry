@@ -1,7 +1,9 @@
-from app.parser.project_parser import ProjectInfo, find_python_files, parse_project
+from app.parser.project_parser import IGNORED_DIRS, ProjectInfo, find_python_files, parse_project
 from app.scanners.base import ToolSkipped, normalize_path
 
 from pathlib import Path
+import hashlib
+import os
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +36,8 @@ from app.scanners import (
 app = FastAPI(title="CodeSentry", version="0.1.0")
 init_db()
 from app.audit.router import router as audit_router
+from app.audit import service as audit_service
+from app.audit.record import AuditRecord
 ...
 init_db()
 app.include_router(audit_router)
@@ -65,6 +69,36 @@ def resolve_project(raw: str) -> Path:
         raise HTTPException(status_code=400, detail=f"No Python files found in: {root}")
     return root
 
+class BrowseResponse(BaseModel):
+    path: str
+    parent: str | None
+    folders: list[str]
+    has_python: bool
+
+
+@app.get("/browse", response_model=BrowseResponse)
+def browse(path: str = ""):
+    """List the subfolders of a folder (local use only), for the Browse button."""
+    base = normalize_path(path) if path.strip() else Path.home()
+    if not base.exists() or not base.is_dir():
+        raise HTTPException(status_code=400, detail=f"Not a folder: {base}")
+    folders: list[str] = []
+    try:
+        for p in base.iterdir():
+            try:
+                if p.is_dir() and not p.name.startswith(".") and p.name not in IGNORED_DIRS:
+                    folders.append(p.name)
+            except OSError:
+                continue  # skip anything we cannot inspect
+    except PermissionError:
+        raise HTTPException(status_code=403, detail=f"No permission to read: {base}")
+    parent = str(base.parent) if base.parent != base else None
+    return BrowseResponse(
+        path=str(base),
+        parent=parent,
+        folders=sorted(folders, key=str.lower),
+        has_python=any(base.glob("*.py")),
+    )
 
 class ScanRequest(BaseModel):
     project_path: str
@@ -166,7 +200,24 @@ def _load(proposal_id: int):
         raise HTTPException(status_code=404, detail="Proposal not found")
     return row, Proposal.model_validate_json(row["proposal_json"])
 
+_AUDIT_TEST_RESULT = {"passed": "pass", "failed": "fail", "no_tests": "no-tests"}
 
+
+def _audit(proposal: Proposal, decision: str, test_result: str = "not-run") -> None:
+    """Write the decision to the audit trail. A problem here never blocks the developer."""
+    try:
+        audit_service.create(
+            AuditRecord(
+                finding_id=proposal.finding_id,
+                file=proposal.file,
+                diff_hash=hashlib.sha256(proposal.diff.encode("utf-8")).hexdigest(),
+                test_result=test_result,
+                decision=decision,
+                approver=os.getenv("CODESENTRY_APPROVER", "developer"),
+            )
+        )
+    except Exception as e:
+        print(f"[audit] could not record the {decision} decision: {e}")
 @app.post("/propose-fix", response_model=ProposalRecord)
 def propose(req: ExplainRequest):
     root = resolve_project(req.project_path)
@@ -191,10 +242,11 @@ def read_proposal(proposal_id: int):
 
 @app.post("/proposals/{proposal_id}/reject", response_model=DecisionResponse)
 def reject(proposal_id: int):
-    row, _ = _load(proposal_id)
+    row, proposal = _load(proposal_id)
     if row["status"] != "pending":
         raise HTTPException(status_code=409, detail=f"Proposal is already {row['status']}.")
     set_status(proposal_id, "rejected")
+    _audit(proposal, "rejected")
     return DecisionResponse(
         id=proposal_id, status="rejected", message="Fix rejected. No files were changed."
     )
@@ -212,6 +264,7 @@ def approve(proposal_id: int):
         raise HTTPException(status_code=409, detail=str(e))
     save_baseline(proposal_id, baseline.model_dump_json())
     set_status(proposal_id, "applied", original_source=original)
+    _audit(proposal, "approved")
     return DecisionResponse(
         id=proposal_id,
         status="applied",
@@ -221,7 +274,7 @@ def approve(proposal_id: int):
 
 @app.post("/proposals/{proposal_id}/test", response_model=TestReport)
 def test_proposal(proposal_id: int):
-    row, _ = _load(proposal_id)
+    row, proposal = _load(proposal_id)
     if row["status"] not in ("applied", "tested-pass", "tested-fail"):
         raise HTTPException(
             status_code=409,
@@ -257,6 +310,7 @@ def test_proposal(proposal_id: int):
         status=status, before=before, after=after, regression=regression, message=message
     )
     set_test_result(proposal_id, status, report.model_dump_json())
+    _audit(proposal, "approved", _AUDIT_TEST_RESULT.get(after.status, "error"))
     return report
 
 @app.post("/proposals/{proposal_id}/rollback", response_model=DecisionResponse)
@@ -274,6 +328,7 @@ def rollback(proposal_id: int):
     except ApplyError as e:
         raise HTTPException(status_code=409, detail=str(e))
     set_status(proposal_id, "rolled-back")
+    _audit(proposal, "rolled-back")
     return DecisionResponse(
         id=proposal_id,
         status="rolled-back",

@@ -1,0 +1,10 @@
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 8px 0 12px; }
+.filters label { display: flex; flex-direction: column; font-size: 0.85rem; gap: 2px; }
+.filters select { padding: 4px 6px; }
+.filters-count { font-size: 0.9rem; opacity: 0.7; margin-left: auto; }
+.table-wrap { overflow-x: auto; }
+.findings-table { width: 100%; border-collapse: collapse; }
+.findings-table th, .findings-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(128, 128, 128, 0.25); vertical-align: top; }
+.findings-table tr.row { cursor: pointer; }
+.findings-table tr.row:hover { background: rgba(128, 128, 128, 0.08); }
+.findings-table pre { margin: 4px 0; white-space: pre-wrap; }

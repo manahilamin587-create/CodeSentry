@@ -1,9 +1,24 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 
+const LABEL = {
+  ok: "✓ matches chain",
+  mismatch: "✗ ALTERED",
+  pending: "waiting for chain",
+  chain_unreachable: "chain not reachable",
+};
+const CLASS = {
+  ok: "status-ok",
+  mismatch: "status-bad",
+  pending: "status-wait",
+  chain_unreachable: "status-wait",
+};
+
 export default function AuditPage() {
   const [records, setRecords] = useState([]);
+  const [checks, setChecks] = useState({}); // record_id -> status from /audit/verify
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const load = () =>
     api("/audit")
@@ -12,6 +27,23 @@ export default function AuditPage() {
         setError("");
       })
       .catch((e) => setError(e.message));
+
+  const verify = async () => {
+    setBusy(true);
+    try {
+      const report = await api("/audit/verify");
+      const map = {};
+      report.results.forEach((r) => {
+        map[r.record_id] = r.status;
+      });
+      setChecks(map);
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     load();
@@ -34,6 +66,7 @@ export default function AuditPage() {
               <th>Decision</th>
               <th>Tests</th>
               <th>Hash</th>
+              <th>Check</th>
             </tr>
           </thead>
           <tbody>
@@ -47,6 +80,9 @@ export default function AuditPage() {
                 <td className="hash" title={r.record_hash}>
                   {r.record_hash.slice(0, 12)}…
                 </td>
+                <td className={CLASS[checks[r.record_id]] || ""}>
+                  {LABEL[checks[r.record_id]] || "not checked"}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -55,6 +91,9 @@ export default function AuditPage() {
       <div className="actions">
         <button className="btn" onClick={load}>
           Refresh
+        </button>
+        <button className="btn primary" onClick={verify} disabled={busy || records.length === 0}>
+          {busy ? "Checking…" : "Verify"}
         </button>
       </div>
     </div>

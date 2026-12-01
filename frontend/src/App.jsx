@@ -36,7 +36,9 @@ export default function App() {
         ))}
       </nav>
 
-      {tab === "scan" && <ScanPage session={session} />}
+      <div style={{ display: tab === "scan" ? "block" : "none" }}>
+        <ScanPage session={session} />
+      </div>
       {tab === "findings" && <FindingsPage session={session} />}
       {tab === "audit" && <AuditPage />}
       {tab === "integrity" && <IntegrityPage />}

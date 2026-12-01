@@ -12,8 +12,8 @@ def scan(root: Path) -> list[Finding]:
     root = Path(root).resolve()
     out = run_tool([
         sys.executable, "-m", "bandit", "-r", str(root),
-        "-f", "json", "-q", "-x", EXCLUDES,
-    ])
+        "-f", "json", "-q", "-x", EXCLUDES,"-s", "B101",
+    ], cwd=root)
     if not out.strip():
         return []
 

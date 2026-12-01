@@ -1,0 +1,60 @@
+import pytest
+from fastapi import HTTPException
+
+from app.main import resolve_project
+from app.scanners import bandit_scanner, pip_audit_scanner, ruff_scanner
+from app.scanners.base import ToolSkipped, normalize_path
+
+
+def make_project(tmp_path):
+    proj = tmp_path / "my lab project"  # space on purpose
+    proj.mkdir()
+    (proj / "app.py").write_text("def run(x):\n    return eval(x)\n")
+    return proj
+
+
+def test_scan_outside_repo(tmp_path):  # S1
+    proj = make_project(tmp_path)
+    findings = bandit_scanner.scan(proj)
+    assert any(f.rule_id == "B307" and f.file == "app.py" for f in findings)
+
+
+def test_clean_project_has_no_findings(tmp_path):  # S2
+    proj = tmp_path / "clean"
+    proj.mkdir()
+    (proj / "ok.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n")
+    assert bandit_scanner.scan(proj) == []
+    assert ruff_scanner.scan(proj) == []
+
+
+def test_path_cleanup(tmp_path):
+    proj = make_project(tmp_path)
+    assert normalize_path(f'"{proj}"') == proj.resolve()
+    assert normalize_path(str(proj) + "/") == proj.resolve()
+
+
+def test_missing_folder(tmp_path):  # S3
+    with pytest.raises(HTTPException) as e:
+        resolve_project(str(tmp_path / "nope"))
+    assert "does not exist" in e.value.detail
+
+
+def test_path_is_a_file(tmp_path):  # S3
+    f = tmp_path / "a.py"
+    f.write_text("x = 1\n")
+    with pytest.raises(HTTPException) as e:
+        resolve_project(str(f))
+    assert "is a file" in e.value.detail
+
+
+def test_no_python_files(tmp_path):  # S3
+    (tmp_path / "notes.txt").write_text("hi")
+    with pytest.raises(HTTPException) as e:
+        resolve_project(str(tmp_path))
+    assert "No Python files" in e.value.detail
+
+
+def test_pip_audit_skipped_without_requirements(tmp_path):
+    (tmp_path / "a.py").write_text("x = 1\n")
+    with pytest.raises(ToolSkipped):
+        pip_audit_scanner.scan(tmp_path)

@@ -1,16 +1,21 @@
 import subprocess
 from pathlib import Path
 
+class ToolSkipped(Exception):
+    """Raised when a tool has nothing to do. This is not an error."""
 
-def run_tool(args: list[str]) -> str:
-    """Run a command and return its output.
 
-    Scanners exit with a non-zero code when they find issues,
-    so a non-zero exit is not treated as a failure.
-    """
+def normalize_path(raw: str) -> Path:
+    """Clean quotes/spaces, expand ~, return an absolute path."""
+    return Path(raw.strip().strip('"').strip("'")).expanduser().resolve()
+
+
+def run_tool(args: list[str], cwd: Path | None = None) -> str:
+    """Run a command and return its output (non-zero exit is not a failure)."""
     try:
         result = subprocess.run(
-            args, capture_output=True, text=True, timeout=120
+            args, capture_output=True, text=True, timeout=120,
+            cwd=cwd, encoding="utf-8", errors="replace",
         )
     except FileNotFoundError:
         raise RuntimeError(f"Tool not found: {args[0]}")

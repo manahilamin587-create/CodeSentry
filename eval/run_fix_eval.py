@@ -47,6 +47,9 @@ FIELDS = [
 # every run uses its own empty database, never the real one
 db.DB_PATH = Path(tempfile.mkdtemp(prefix="cs_eval_db_")) / "eval.db"
 db.init_db()
+from app.audit import store
+store.DB_PATH = Path(tempfile.mkdtemp(prefix="cs_eval_audit_")) / "audit.db"
+store.init_audit_table()
 
 
 def fresh_copy(src):

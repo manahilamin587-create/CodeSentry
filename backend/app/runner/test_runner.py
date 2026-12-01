@@ -1,3 +1,4 @@
+import os
 import re
 import subprocess
 import sys
@@ -33,6 +34,8 @@ def run_tests(project_path: str, timeout: int = 120) -> RunResult:
             [sys.executable, "-m", "pytest", "-q", "--tb=short",
              "-p", "no:cacheprovider"],
             cwd=project,
+            # no cached .pyc: a file changed within the same second must never run stale code
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
             capture_output=True,
             text=True,
             timeout=timeout,

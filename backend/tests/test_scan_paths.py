@@ -91,3 +91,15 @@ def test_browse_lists_visible_subfolders(tmp_path):
 def test_browse_missing_folder(tmp_path):
     with pytest.raises(HTTPException):
         browse(str(tmp_path / "nope"))
+
+def test_real_world_layout_skips_venv_and_node_modules(tmp_path):
+    proj = tmp_path / "pkg project"
+    (proj / "src" / "inventory").mkdir(parents=True)
+    (proj / "src" / "inventory" / "__init__.py").write_text("")
+    (proj / "src" / "inventory" / "mod.py").write_text("import os\n")
+    for skipped in (".venv/Lib/site-packages", "venv/lib", "node_modules/x"):
+        folder = proj / skipped
+        folder.mkdir(parents=True)
+        (folder / "bad.py").write_text("import os\n")
+    findings = ruff_scanner.scan(proj) + bandit_scanner.scan(proj)
+    assert {f.file for f in findings} == {"src/inventory/mod.py"}

@@ -22,7 +22,7 @@ def get_code_block(source: str, line: int, radius: int = 12) -> tuple[int, int]:
     lines = source.splitlines()
     start, end = max(1, line - radius), min(len(lines), line + radius)
     try:
-        tree = ast.parse(source)
+        tree = ast.parse(source.lstrip("\ufeff"))
         best = None
         for node in ast.walk(tree):
             if (

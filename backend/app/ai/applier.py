@@ -36,7 +36,7 @@ def apply_proposal(proposal: Proposal, root: Path) -> str:
     new_text = "\n".join(new_lines) + ("\n" if source.endswith("\n") else "")
 
     try:
-        ast.parse(new_text)
+        ast.parse(new_text.lstrip("\ufeff"))
     except SyntaxError as e:
         raise ApplyError(f"The fix is not valid Python (line {e.lineno}). Nothing was changed.")
 

@@ -3,13 +3,14 @@ import sys
 from pathlib import Path
 
 from app.models.finding import Category, Finding, Severity
-from app.scanners.base import get_line, relative_path, run_tool
+from app.scanners.base import get_line, relative_path, resolve_target, run_tool
 
 
-def scan(root: Path) -> list[Finding]:
+def scan(root: Path, only_file: str | None = None) -> list[Finding]:
     root = Path(root).resolve()
+    target = resolve_target(root, only_file)
     out = run_tool([
-        sys.executable, "-m", "ruff", "check", str(root),
+        sys.executable, "-m", "ruff", "check", str(target),
         "--select", "F,E9", "--output-format", "json", "--no-cache",
     ], cwd=root)
     if not out.strip():

@@ -1,4 +1,4 @@
-from app.parser.project_parser import ProjectInfo, find_python_files, parse_project
+from app.parser.project_parser import IGNORED_DIRS, ProjectInfo, find_python_files, parse_project
 from app.scanners.base import ToolSkipped, normalize_path
 
 from pathlib import Path
@@ -65,6 +65,36 @@ def resolve_project(raw: str) -> Path:
         raise HTTPException(status_code=400, detail=f"No Python files found in: {root}")
     return root
 
+class BrowseResponse(BaseModel):
+    path: str
+    parent: str | None
+    folders: list[str]
+    has_python: bool
+
+
+@app.get("/browse", response_model=BrowseResponse)
+def browse(path: str = ""):
+    """List the subfolders of a folder (local use only), for the Browse button."""
+    base = normalize_path(path) if path.strip() else Path.home()
+    if not base.exists() or not base.is_dir():
+        raise HTTPException(status_code=400, detail=f"Not a folder: {base}")
+    folders: list[str] = []
+    try:
+        for p in base.iterdir():
+            try:
+                if p.is_dir() and not p.name.startswith(".") and p.name not in IGNORED_DIRS:
+                    folders.append(p.name)
+            except OSError:
+                continue  # skip anything we cannot inspect
+    except PermissionError:
+        raise HTTPException(status_code=403, detail=f"No permission to read: {base}")
+    parent = str(base.parent) if base.parent != base else None
+    return BrowseResponse(
+        path=str(base),
+        parent=parent,
+        folders=sorted(folders, key=str.lower),
+        has_python=any(base.glob("*.py")),
+    )
 
 class ScanRequest(BaseModel):
     project_path: str

@@ -89,13 +89,17 @@ export default function useScanSession() {
       setScannedPath(data.scanned_path);
       setFindings(data.findings);
       setProjectFiles(
-        data.project.files.map((f) => f.path).filter((p) => p.endsWith(".py"))
+      data.project.files
+        .filter((f) => !f.skipped)
+        .map((f) => f.path)
+        .filter((p) => p.endsWith(".py"))
       );
       setToolErrors(data.tool_errors);
       setScanInfo({
         path: data.scanned_path,
         files: data.files_scanned,
         tools: data.tool_status,
+        skipped: data.skipped_files,
       });
       setScanned(true);
       rememberProject(data.scanned_path);

@@ -77,6 +77,14 @@ export default function ScanPage({ session: s }) {
           {toolErrorList.map(([tool, msg]) => `${tool} (${msg})`).join("; ")}
         </div>
       )}
+            {s.scanInfo && Object.keys(s.scanInfo.skipped || {}).length > 0 && (
+        <div className="warn">
+          Skipped files:{" "}
+          {Object.entries(s.scanInfo.skipped)
+            .map(([file, why]) => `${file} (${why})`)
+            .join("; ")}
+        </div>
+      )}
       {s.reviewSummary && (
         <div className={s.reviewSummary.clean ? "success" : "info"}>
           {s.reviewSummary.clean && <strong>✓ </strong>}

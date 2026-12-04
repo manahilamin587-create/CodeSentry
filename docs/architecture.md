@@ -66,3 +66,19 @@ The default test chain lives in memory and is empty after a restart. On start-up
 
 ## Endpoints added by the audit part
 `POST /audit`, `GET /audit`, `GET /audit/verify`, `POST /audit/retry`, `POST /audit/demo/tamper/{id}`, `POST /audit/demo/chain/{on|off}` (the last two are demo-only).
+
+```mermaid
+flowchart LR
+    A[1 Analyze<br/>Bandit, Ruff, mypy, pip-audit] --> B[2 AI review<br/>optional]
+    B --> C[3 Explain]
+    C --> D[4 Show diff<br/>status pending]
+    D --> E{5 Developer<br/>approves?}
+    E -- no --> R[Reject<br/>audit record]
+    E -- yes --> F[6 Modify<br/>hash check, replace function]
+    F --> G[7 Test<br/>project's own tests]
+    G --> H[8 Verify<br/>re-scan, rollback available]
+    H --> I[9 Audit<br/>SHA-256 of record]
+    I --> J[(Smart contract<br/>AuditLog.sol)]
+    J --> K[10 Integrity check<br/>recompute and compare]
+    G -- fail --> RB[Rollback<br/>audit record]
+```

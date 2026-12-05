@@ -146,3 +146,4 @@ flowchart LR
 
 ## Evaluation
 `eval/run_eval.py` scans every sample (3 timed runs each) and writes `raw_scan.csv` and `raw_timing.csv`; `eval/label_results.py` labels them against `samples/known_bugs.md`; `eval/audit_integrity_eval.py` measures the audit metric. It only accepts folders inside `samples/` or an explicit outside project, and restores `samples/` after every run.
+<!-- Last reviewed: audit helpers, data-location and evaluation sections -->

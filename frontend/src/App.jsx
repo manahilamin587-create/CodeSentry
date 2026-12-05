@@ -5,12 +5,15 @@ import ScanPage from "./pages/ScanPage";
 import FindingsPage from "./pages/FindingsPage";
 import AuditPage from "./pages/AuditPage";
 import IntegrityPage from "./pages/IntegrityPage";
+import MetricsPage from "./pages/MetricsPage";          
+
 
 const TABS = [
   { id: "scan", label: "Scan & Fix" },
   { id: "findings", label: "Findings" },
   { id: "audit", label: "Audit trail" },
   { id: "integrity", label: "Integrity" },
+  { id: "metrics", label: "Metrics" },
 ];
 
 export default function App() {
@@ -19,9 +22,42 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="header">
-        <h1>CodeSentry</h1>
-        <p>AI finds. The developer approves. Tests verify. Blockchain records.</p>
+            <div className="header">
+        <div className="brand">
+          <svg className="logo" viewBox="0 0 48 48" aria-hidden="true">
+            <defs>
+              <linearGradient id="csGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#00e5a0" />
+                <stop offset="1" stopColor="#38bdf8" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M24 3 L42 10 V23 C42 34 34 42 24 45 C14 42 6 34 6 23 V10 Z"
+              fill="rgba(0,229,160,0.08)"
+              stroke="url(#csGrad)"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M16 24 L22 30 L33 17"
+              fill="none"
+              stroke="url(#csGrad)"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <h1>CodeSentry</h1>
+        </div>
+        <div className="flow">
+          <span>AI finds</span>
+          <i>→</i>
+          <span>Developer approves</span>
+          <i>→</i>
+          <span>Tests verify</span>
+          <i>→</i>
+          <span>Blockchain records</span>
+        </div>
       </div>
 
       <nav className="tabs">
@@ -42,6 +78,7 @@ export default function App() {
       {tab === "findings" && <FindingsPage session={session} />}
       {tab === "audit" && <AuditPage />}
       {tab === "integrity" && <IntegrityPage />}
+      {tab === "metrics" && <MetricsPage />} 
     </div>
   );
 }

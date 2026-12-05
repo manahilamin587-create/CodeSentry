@@ -1,0 +1,6 @@
+project,finding,label
+sample_app1,ai-TYPE-ERROR-bugs.py-8,FP
+sample_app3,ai-MISSING-KEY-store.py-25,FP
+sample_app3,ai-TYPE-MISMATCH-store.py-25,FP
+sample_app2,ai-SENSITIVE-INFO-EXPOSURE-app.py-11,TP
+sample_app1,<exact finding id>,FP

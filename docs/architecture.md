@@ -29,7 +29,59 @@ One line: **AI finds. The developer approves. Tests verify. Blockchain records.*
 *Member 2 adds this part: safe-fix chain, statuses `pending -> rejected | applied -> tested-pass | tested-fail -> rolled-back`, test runner, Git branch, verify.*
 
 ## Analysis (Member 1 section)
-*Member 1 adds this part: path handling, tool status, de-duplication, accuracy metrics.*
+
+Steps 1 and 2 of the flow. Everything later starts from a finding, so this part has to work on any Python project on the computer and has to be honest about what it did.
+
+### What happens on Scan
+
+1. **Path handling.** The path typed or chosen with Browse is cleaned (quotes, spaces, a trailing slash and `~` removed) and made absolute. The result is checked before anything runs: a missing folder, a path that is a file, a folder with no Python files and a folder that cannot be read each return a plain error (400 or 403) and nothing is scanned.
+2. **Parser.** `parser/project_parser.py` lists the Python files (leaving out `.venv`, `venv`, `node_modules`, `.git` and `__pycache__`), their imports, functions and classes, and the dependencies in `requirements.txt`. Files over 1 MB or not in UTF-8 are skipped with a visible reason instead of crashing the scan.
+3. **Scanners.** Each tool runs on the absolute project path, with the project folder as its working directory:
+
+| Tool | Finds | Category |
+|---|---|---|
+| Bandit | Risky code patterns (dangerous calls, weak crypto, hardcoded passwords) | security |
+| Ruff | Unused imports, undefined names and syntax errors | bug |
+| mypy | Type errors (cache disabled, so scans leave no files and timings are cold) | bug |
+| pip-audit | Known vulnerabilities in `requirements.txt` | security |
+
+4. **One common Finding.** Each tool's own output is converted to the shared Finding record (see `docs/api.md`). The id is stable, so the audit record can refer to the same finding later.
+5. **De-duplication.** Findings are merged per file, line and category, and the most serious one is kept. The other tools that reported the same place are listed in the finding's details as "Also reported by".
+6. **Honest tool status.** For every tool the response says `ran` (with the number of findings), `skipped` (with the reason, for example no `requirements.txt`) or `failed` (with the reason). One failing tool never stops the others. The interface shows "Scanned N Python file(s) in <path>" and the status of every tool, so a scan with zero findings is never ambiguous.
+
+### AI review (optional)
+
+The developer starts it with the AI review button. The interface sends one file per request to `POST /ai-review`, with the findings already known, so the AI can skip lines that are already reported. The AI adds problems the tools missed, marked `ai-review`, each with a short explanation in the finding's details. A clean project returns "Everything looks fine". Files over 12000 characters are refused, and the review pauses about 10 seconds between files to respect the free-tier rate limit. Only small pieces of code are sent to the provider, and the provider can be swapped in `backend/.env`.
+
+### Single-file re-scan
+
+`scan(root, only_file=...)` checks only one file. The verify step (flow step 8) uses it to confirm that the original finding is gone and that no new finding appeared after a fix.
+
+### Diagram
+
+```mermaid
+flowchart LR
+    P[Project path<br/>typed or Browse] --> N[Clean and check path<br/>400 or 403 on error]
+    N --> PA[Parser<br/>files, imports, dependencies]
+    PA --> S1[Bandit]
+    PA --> S2[Ruff]
+    PA --> S3[mypy]
+    PA --> S4[pip-audit]
+    S1 --> F[Convert to Finding]
+    S2 --> F
+    S3 --> F
+    S4 --> F
+    F --> D[De-duplicate<br/>file, line, category]
+    D --> R[Response<br/>findings and per-tool status]
+    R --> UI[Findings list<br/>and tool status]
+    UI -. optional .-> AI[AI review<br/>one file per request]
+    AI --> UI
+```
+
+### Accuracy
+
+How well this stage finds problems is measured in `docs/metrics.md`: bug and security precision and recall, false-positive rate and analysis time, for the scanners alone and with the AI review.
+
 
 ## Audit design (Member 3)
 

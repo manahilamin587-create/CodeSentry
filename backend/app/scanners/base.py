@@ -21,11 +21,13 @@ def resolve_target(root: Path, only_file: str | None) -> Path:
     return target
 
 
-def run_tool(args: list[str], cwd: Path | None = None) -> str:
+def run_tool(args: list[str], cwd: Path | None = None, ok_codes: tuple[int, ...] = (0, 1)) -> str:
     """Run a command and return its output.
 
-    Scanners exit with a non-zero code when they find issues,
-    so a non-zero exit is not treated as a failure.
+    Scanners exit with 1 when they find issues, so 0 and 1 are normal.
+    Any other exit code (for example 2 for bad arguments or a crash), or
+    a non-zero exit with no output but an error message, is a failure and
+    is raised so the scan reports the tool as failed.
     """
     try:
         result = subprocess.run(
@@ -34,6 +36,13 @@ def run_tool(args: list[str], cwd: Path | None = None) -> str:
         )
     except FileNotFoundError:
         raise RuntimeError(f"Tool not found: {args[0]}")
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Tool timed out after 120 seconds")
+
+    err = " ".join(result.stderr.split())[:300]
+    silent_failure = result.returncode != 0 and not result.stdout.strip() and err
+    if result.returncode not in ok_codes or silent_failure:
+        raise RuntimeError(f"Tool exited with code {result.returncode}: {err or 'no error output'}")
     return result.stdout
 
 

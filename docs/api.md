@@ -156,7 +156,7 @@ If writing the audit record fails, the developer's action is not blocked and the
 
 ## AuditEntry (response)
 
-The fields of AuditRecord plus `record_id` (integer), `record_hash` (string), `chain_tx` (transaction id or `null`), `chain_status` (string) and `created_at` (string).
+The fields of AuditRecord plus `record_id` (integer), `record_hash` (string), `chain_tx` (transaction id or `null`), ``chain_status` (`pending`, `stored` or `failed`) and `created_at` (string).
 
 ## POST /audit
 Validates the record, hashes it, stores the hash on the chain and saves the full record. Returns 201 with the AuditEntry. If the chain is stopped, the record is saved first and queued with `chain_status` showing it is waiting.

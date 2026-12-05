@@ -25,3 +25,13 @@ export async function api(path, options = {}) {
   }
   return data;
 }
+// ---- Audit endpoints (Member 3) ----
+export const listAudit = () => api("/audit");
+export const createAuditRecord = (record) =>
+  api("/audit", { method: "POST", body: JSON.stringify(record) });
+export const verifyAudit = () => api("/audit/verify");
+export const retryAudit = () => api("/audit/retry", { method: "POST" });
+export const tamperRecord = (id) =>
+  api(`/audit/demo/tamper/${id}`, { method: "POST" });
+export const setChain = (on) =>
+  api(`/audit/demo/chain/${on ? "on" : "off"}`, { method: "POST" });

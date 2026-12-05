@@ -170,20 +170,20 @@ reachable.
 | `eval/audit_integrity_eval.py` | 20 records written, 5 tampered at random: 5 of 5 detected, 0 false alarms on 15 |
 
 ## 5. Evaluation summary
+## The eight metrics
 
 | # | Metric | Result | Source | Owner |
 |---|---|---|---|---|
-| 1 | Bug precision and recall | FILL after Member 1 confirms labels | `bug_results.csv` | Member 1 |
-| 2 | Security precision and recall | FILL | `security_results.csv` | Member 1 |
-| 3 | False-positive rate | FILL | `raw_scan.csv` | Member 1 |
-| 4 | Fixes passing tests | FILL: copy from `eval/fix_results.summary.txt` | `fix_results*.csv` | Member 2 |
-| 5 | Regression rate | FILL: same | same | Member 2 |
-| 6 | Analysis time | FILL: from `raw_timing.csv` | `raw_timing.csv` | Member 1 |
-| 7 | Approval-policy compliance | FILL: same as row 4 | summary files | Member 2 |
-| 8 | Audit-record integrity | **5 of 5 tampered records detected; 0 false alarms on 15 untouched** | `eval/audit_results.csv` | Member 3 |
+| 1 | Bug precision and recall | Scanners only: precision 100.0% (12 of 12 findings), recall 85.7% (12 of 14 key items). With AI review: precision 66.7%, recall 100.0% | `bug_results.csv`, `metrics_summary.md` | Member 1 |
+| 2 | Security precision and recall | Scanners only: precision 86.4% (19 of 22), recall 85.0% (17 of 20). With AI review: precision 84.6%, recall 100.0% | `security_results.csv`, `metrics_summary.md` | Member 1 |
+| 3 | False-positive rate | Scanners only: 3 of 34 findings = 8.8%. With AI review: 11 of 47 = 23.4% | `metrics_summary.md` | Member 1 |
+| 4 | Fixes passing tests | gpt-oss-120b: 30 of 30 (100%). qwen3.8-27b: 26 of 28 (92.9%) | `fix_results*.summary.txt` | Member 2 |
+| 5 | Regression rate | gpt-oss-120b: 0 of 30 (0%). qwen3.8-27b: 2 of 28 (7.1%) | same | Member 2 |
+| 6 | Analysis time (scanners only) | 2.1 s to 8.7 s average per sample project (mean 4.0 s over the seven); `itsdangerous` 6.1 s | `analysis_time.csv` | Member 1 |
+| 7 | Approval-policy compliance | 100% (30 of 30; qwen 28 of 28) | `fix_results*.summary.txt` | Member 2 |
+| 8 | Audit-record integrity | 5 of 5 tampered records detected; 0 false alarms on 15 untouched | `audit_results.csv` | Member 3 |
 
-Write 3 to 4 sentences after the table: what is strong, what was missed and why (K01, K03, K09, K29),
-and what the audit result shows. Copy each number from `docs/evaluation_results.md`, never from memory.
+"The scanners found 29 of 34 planted problems with a false-positive rate of 8.8%. They missed five logic and secret-handling problems, all of which the AI review found, at the cost of a higher false-positive rate (23.4%). The audit check detected 5 of 5 tampered records with no false alarms."
 
 ## 6. Limitations
 

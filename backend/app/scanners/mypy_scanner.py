@@ -13,7 +13,8 @@ def scan(root: Path, only_file: str | None = None) -> list[Finding]:
     out = run_tool([
         sys.executable, "-m", "mypy", str(target),
         "--output", "json", "--ignore-missing-imports", "--explicit-package-bases",
-        "--no-error-summary", "--exclude",        "--cache-dir", os.devnull, r"(^|/)(\.?venv|node_modules|\.git)/",
+        "--no-error-summary", "--cache-dir", os.devnull,
+        "--exclude", r"(^|/)(\.?venv|node_modules|\.git)/",
     ], cwd=root)
 
     findings = []

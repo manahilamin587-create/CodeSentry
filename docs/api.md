@@ -1,6 +1,16 @@
 # API reference
 
-Base URL: `http://localhost:8000`. The backend is for local use only; start it on 127.0.0.1.
+Base URL: `http://localhost:8000`. The backend is for local use only; start it on 127.0.0.1. FastAPI also serves an interactive version of this reference at `http://localhost:8000/docs`.
+
+All requests and responses are JSON. Validation errors (a missing or wrongly typed field) return 422 with FastAPI's standard `detail` list. Errors raised by CodeSentry itself return `{"detail": "<plain message>"}`.
+
+## Contents
+
+| Group | Endpoints | Owner |
+|---|---|---|
+| Analysis | `GET /health`, `POST /scan`, `POST /ai-review`, `GET /browse` | Member 1 |
+| Fix, test and Git | `POST /explain`, `POST /propose-fix`, `GET /proposals/{id}`, `POST /proposals/{id}/reject`, `/approve`, `/test`, `/rollback`, `/commit`, `/verify` | Member 2 |
+| Audit | `POST /audit`, `GET /audit`, `GET /audit/verify`, `POST /audit/retry`, `POST /audit/demo/tamper/{id}`, `POST /audit/demo/chain/{state}` | Member 3 |
 
 ## Finding (shared contract)
 
@@ -14,38 +24,155 @@ Base URL: `http://localhost:8000`. The backend is for local use only; start it o
 | file | string | Path relative to the project folder, with forward slashes |
 | line | integer | 1-based line number |
 | message | string | Short description |
-| code_snippet | string | The offending line |
-| details | string | Longer explanation (AI review) and "Also reported by: ..." when findings from several tools were merged |
+| code_snippet | string | The offending line (optional, empty by default) |
+| details | string | Longer explanation (AI review) and "Also reported by: ..." when findings from several tools were merged (optional) |
+
+Required fields: `id`, `tool`, `category`, `rule_id`, `severity`, `file`, `line`, `message`.
 
 Findings are de-duplicated per file, line and category: the most serious one is kept.
+
+---
+
+# Analysis endpoints
 
 ## GET /health
 Returns `{"status": "ok"}`.
 
 ## POST /scan
-Request: `{"project_path": "D:\\projects\\my-app"}`. Quotes, a trailing slash and `~` are cleaned.
+Request: `{"project_path": "D:\\projects\\my-app"}`. Quotes, surrounding spaces, a trailing slash and `~` are cleaned, and the path is made absolute.
 
 Response:
-- `project`: files (path, lines, imports, functions, classes, parse_error, skipped), dependencies, local_dependency_map
-- `findings`: list of Finding
+- `project`: `root`, `files` (each with `path`, `lines`, `imports`, `functions`, `classes`, `parse_error`, `skipped`), `dependencies`, `local_dependency_map`
+- `findings`: list of Finding, de-duplicated
 - `tool_status`: for each tool `{status: "ran" | "skipped" | "failed", reason, findings}`
 - `tool_errors`: tool name to error text (failed tools only)
 - `files_scanned`, `scanned_path` (the absolute, cleaned path)
 - `skipped_files`: file path to reason (files over 1 MB or not UTF-8)
 
-Errors: 400 folder does not exist / path is a file / no Python files found; 403 no permission.
+One tool failing never stops the others: it is reported as `failed` with a reason, and the rest of the scan still runs.
+
+Errors: 400 folder does not exist / path is a file / no Python files found; 403 no permission to read the folder.
 
 ## POST /ai-review
 Request: `{"project_path": "...", "file": "src/app.py", "known_findings": [Finding]}`.
-Response: a list of Finding with `tool = "ai-review"`. One file per request. Lines already reported with the same category are skipped.
-Errors: 422 file unreadable, too large (over 12000 characters) or invalid AI reply; 503 AI provider failed (rate limit, no key).
+Response: a list of Finding with `tool = "ai-review"`. One file per request. Lines already reported with the same category are skipped. A clean file returns an empty list.
+Errors: 400/403 as for `/scan`; 422 file unreadable, too large (over 12000 characters) or invalid AI reply; 503 AI provider failed (rate limit, no key).
 
 ## GET /browse?path=...
 Lists subfolders of `path` (the user's home folder when empty). Hidden folders and `.venv`, `venv`, `node_modules`, `__pycache__` are left out.
-Response: `{path, parent, folders: [string], has_python}`. Errors: 400 not a folder; 403 no permission.
+Response: `{path, parent, folders: [string], has_python}`. `parent` is `null` at the top of a drive.
+Errors: 400 not a folder; 403 no permission.
 
 ## Scanner function
 `scan(root, only_file=None)` for every scanner: with `only_file` (a path relative to the project) only that file is checked. Raises `ValueError` if the file is missing or outside the project; pip-audit raises `ToolSkipped` for non-requirements files.
 
-## Endpoints of Member 2 and Member 3
-(To be merged here: /explain, /propose-fix, /proposals/{id}/..., /audit, /audit/verify.)
+---
+
+# Fix, test and Git endpoints
+
+A fix is stored as a **proposal** with a status. The status changes like this:
+
+`pending` -> `rejected`, or `pending` -> `applied` -> `tested-pass` or `tested-fail` -> `rolled-back`
+
+A project with no tests stays `applied` after the test step, so a fix is never reported as verified without a real test result.
+
+## POST /explain
+Request (ExplainRequest): `{"project_path": "...", "finding": Finding}`.
+Response (Explanation): `{finding_id, what, why, likely_false_positive, reasoning}`.
+Errors: 400/403 as for `/scan`; 503 AI request failed.
+
+## POST /propose-fix
+Request: the same ExplainRequest. The AI rewrites only the function that contains the problem; Python builds the diff and checks that the result is valid code. Nothing in the project is changed.
+Response (ProposalRecord): `{id, status: "pending", proposal}`, where `proposal` is
+`{finding_id, file, start_line, end_line, note, original_block, fixed_block, diff, file_sha256}`.
+Errors: 422 no valid fix could be made; 503 AI request failed.
+
+## GET /proposals/{id}
+Returns the ProposalRecord. Error: 404 proposal not found.
+
+## POST /proposals/{id}/reject
+Changes nothing in the project. Status becomes `rejected` and an audit record is written.
+Response (DecisionResponse): `{id, status, message}`.
+Errors: 404; 409 the proposal is not `pending`.
+
+## POST /proposals/{id}/approve
+Runs the project's tests first (the baseline), then applies the fix. The file hash is checked before the change: if the file was edited after the proposal was made, the proposal is stale and is refused. The original source is saved for rollback. Status becomes `applied` and an audit record is written.
+Response: DecisionResponse.
+Errors: 404; 409 the proposal is not `pending`, or the fix cannot be applied (for example a stale file).
+
+## POST /proposals/{id}/test
+Runs the project's tests after the change and compares them with the baseline.
+Response (TestReport): `{status, before, after, regression, message}`.
+- `status`: `tested-pass`, `tested-fail`, or `applied` when no tests were found.
+- `before`, `after` (RunResult): `{status, passed, failed, errors, duration_s, message, output}`. `status` is `passed`, `failed`, `error`, `timeout` or `no_tests`. `before` is `null` if no baseline was stored.
+- `regression`: true when the tests passed before the fix and fail after it.
+
+An audit record with the test result (`pass`, `fail`, `no-tests` or `error`) is written.
+Errors: 404; 409 the fix has not been applied.
+
+## POST /proposals/{id}/rollback
+Restores the saved original file exactly, byte for byte. Status becomes `rolled-back` and an audit record is written.
+Response: DecisionResponse.
+Errors: 404; 409 the fix is not applied, or there is no saved original.
+
+## POST /proposals/{id}/commit
+If the project is a Git repository, creates a branch for the fix and commits the changed file.
+Response (GitResult): `{branch, commit, previous_branch, message}`.
+Errors: 404; 409 the status is not `applied` or `tested-pass` (a fix whose tests failed cannot be committed), or Git reported an error (for example the project is not a Git repository).
+
+## POST /proposals/{id}/verify
+Re-scans the changed file and reports whether the original finding is gone and whether new findings appeared.
+Response (VerifyResult): `{checked, resolved, still_reported, other_findings_in_changed_lines, message}`. `resolved` is `null` when the check could not be made.
+Errors: 404; 409 the fix has not been applied.
+
+---
+
+# Audit endpoints
+
+Every decision creates an audit record: the finding, the SHA-256 hash of the diff, the test result, the decision, the approver and the time. The record is hashed with SHA-256 and the hash is stored by the smart contract on the chain.
+
+An audit record is written after each of these events:
+
+| Event | `decision` | `test_result` |
+|---|---|---|
+| Developer rejects | `rejected` | `not-run` |
+| Developer approves | `approved` | `not-run` |
+| Tests finished | `approved` | `pass`, `fail`, `no-tests` or `error` |
+| Rollback | `rolled-back` | `not-run` |
+
+If writing the audit record fails, the developer's action is not blocked and the error is logged. The approver name comes from the `CODESENTRY_APPROVER` environment variable and defaults to `developer`.
+
+## AuditRecord (request body)
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| finding_id | string | yes | The Finding id |
+| file | string | yes | The changed file |
+| diff_hash | string | yes | SHA-256 of the unified diff |
+| decision | string | yes | `approved`, `rejected` or `rolled-back` |
+| approver | string | yes | Who decided |
+| test_result | string | no | `pass`, `fail`, `no-tests`, `error` or `not-run` |
+| timestamp | string | no | Set by the server when omitted |
+
+## AuditEntry (response)
+
+The fields of AuditRecord plus `record_id` (integer), `record_hash` (string), `chain_tx` (transaction id or `null`), `chain_status` (string) and `created_at` (string).
+
+## POST /audit
+Validates the record, hashes it, stores the hash on the chain and saves the full record. Returns 201 with the AuditEntry. If the chain is stopped, the record is saved first and queued with `chain_status` showing it is waiting.
+
+## GET /audit
+Returns a list of AuditEntry.
+
+## GET /audit/verify
+Re-hashes every stored record and compares it with the stored hash and with the hash on the chain.
+Response (VerifyReport): `{ok, chain_reachable, checked, mismatches, results}`. `mismatches` lists the ids of altered records. Each item of `results` is `{record_id, status, reason}` with `status` one of `ok`, `mismatch`, `pending` (not yet on the chain) or `chain_unreachable`.
+
+## POST /audit/retry
+Writes queued records to the chain after it returns. Returns the list of AuditEntry that were retried.
+
+## POST /audit/demo/tamper/{record_id}
+**Demo only.** Alters a stored record so that the integrity check fails and names it.
+
+## POST /audit/demo/chain/{state}
+**Demo only.** `state` is `off` to simulate a stopped chain and `on` to restore it.

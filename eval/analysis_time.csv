@@ -1,0 +1,9 @@
+project,python_files,runs,avg_seconds,min_seconds,max_seconds,findings
+sample_app1,6,3,2.83,2.29,3.28,9
+sample_app2,3,3,5.64,3.01,10.37,6
+sample_app3,3,3,1.19,1.14,1.26,6
+sample_app4,3,3,1.23,1.11,1.35,6
+sample_app5,3,3,1.18,1.11,1.28,4
+sample_clean,3,3,1.10,1.06,1.15,0
+sample_pkg,5,3,1.37,1.12,1.82,3
+itsdangerous,15,3,2.48,1.50,4.43,67

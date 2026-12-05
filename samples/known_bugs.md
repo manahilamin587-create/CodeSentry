@@ -60,7 +60,7 @@ row here (id, file, line, type, severity, problem) and count it as a true positi
 
 | ID | File | Line | Type | Severity | Problem |
 |---|---|---|---|---|---|
-| | | | | | |
+| A01 | sample_app2/app.py | 11 | security | LOW | Password read from the URL query string (ends up in logs and history); found by AI review |
 
 ## Known false positives
 
@@ -69,4 +69,18 @@ These are counted in the false-positive rate.
 
 | Tool | Rule | File | Line | Why it is a false positive |
 |---|---|---|---|---|
-| | | | | |
+| bandit | B404 | sample_app1/utils.py | 2 | Import-level notice for subprocess; the real risk is already reported at the call site (B605/B602) |
+| bandit | B404 | sample_app4/auth.py | 2 | Import-level notice for subprocess; the real risk is already reported at the call site (B602) |
+| bandit | B403 | sample_app3/store.py | 2 | Import-level notice for pickle; the real risk is already reported at the call site (B301) |
+| ai-review | UNHANDLED-EXCEPTION | sample_app1/utils.py | 14 | Speculative; the eval risk is already reported by bandit B307 |
+| ai-review | TYPE-ERROR | sample_app1/utils.py | 6 | Type claim with no failing input shown |
+| ai-review | TYPE-ERROR | sample_app1/bugs.py | 8 | Speculative; the real bug is the division on line 9 (K09) |
+| ai-review | MISSING-KEY | sample_app3/store.py | 25 | Speculative claim about the data; the real bug is on line 26 (K20) |
+| ai-review | TYPE-MISMATCH | sample_app3/store.py | 25 | Same as above |
+| ai-review | UNHANDLED-EXCEPTION | sample_app5/files.py | 12 | Network errors are normal behaviour of requests |
+| ai-review | HTTP-ERROR-IGNORED | sample_app5/files.py | 12 | Judgment call; no failing input shown |
+| ai-review | PATH-TRAVERSAL | sample_app5/files.py | 16 | The path is not user input in this code |
+| ai-review | MISSING-AUTH | sample_app2/app.py | 10 | Design remark; no authentication was planted |
+| ai-review | KEY-ERROR | sample_pkg/src/inventory/stock.py | 8 | Speculative; depends on input the file does not show |
+| ai-review | TYPE-ERROR | sample_pkg/src/inventory/stock.py | 8 | Same as above |
+| ai-review | JSON-DECODE-ERROR | sample_pkg/src/inventory/stock.py | 13 | json.loads raising on bad input is expected behaviour |

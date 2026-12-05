@@ -1,3 +1,4 @@
+import os
 import json
 import sys
 from pathlib import Path
@@ -12,7 +13,7 @@ def scan(root: Path, only_file: str | None = None) -> list[Finding]:
     out = run_tool([
         sys.executable, "-m", "mypy", str(target),
         "--output", "json", "--ignore-missing-imports", "--explicit-package-bases",
-        "--no-error-summary", "--exclude", r"(^|/)(\.?venv|node_modules|\.git)/",
+        "--no-error-summary", "--exclude",        "--cache-dir", os.devnull, r"(^|/)(\.?venv|node_modules|\.git)/",
     ], cwd=root)
 
     findings = []

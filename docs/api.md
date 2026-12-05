@@ -47,5 +47,40 @@ Response: `{path, parent, folders: [string], has_python}`. Errors: 400 not a fol
 ## Scanner function
 `scan(root, only_file=None)` for every scanner: with `only_file` (a path relative to the project) only that file is checked. Raises `ValueError` if the file is missing or outside the project; pip-audit raises `ToolSkipped` for non-requirements files.
 
-## Endpoints of Member 2 and Member 3
+## Endpoints of Member 2 
 (To be merged here: /explain, /propose-fix, /proposals/{id}/..., /audit, /audit/verify.)
+
+## Endpoints of Member 2
+Member 2 adds `/explain`, `/propose-fix` and `/proposals/{id}/...` here.
+
+## Audit endpoints (Member 3)
+Every record is saved to SQLite first, then its SHA-256 hash is stored by the `AuditLog` contract. Base path: `/audit`.
+
+### AuditRecord (request body of `POST /audit`)
+| Field | Type | Meaning |
+|---|---|---|
+| finding_id | string | The finding the decision is about |
+| file | string | File changed or reviewed |
+| diff_hash | string | SHA-256 (hex) of the diff text |
+| test_result | string | `pass`, `fail`, `no-tests`, `error` or `not-run` (default) |
+| decision | string | `approved`, `rejected` or `rolled-back` (anything else gives 422) |
+| approver | string | Who decided |
+| timestamp | string | ISO time; the server fills it if missing |
+
+### POST /audit
+Returns 201 with the stored record: the fields above plus `record_id`, `record_hash`, `chain_tx`, `chain_status` (`pending`, `stored` or `failed`) and `created_at`.
+
+### GET /audit
+Returns the list of stored records.
+
+### GET /audit/verify
+Recomputes each record's hash and compares it with the stored hash and the hash on the chain.
+Response: `{ok, chain_reachable, checked, mismatches: [record_id], results: [{record_id, status, reason}]}`.
+`status` is `ok`, `mismatch`, `pending` or `chain_unreachable`.
+
+### POST /audit/retry
+Writes queued (`pending`) records to the chain and returns the list.
+
+### Demo only
+- `POST /audit/demo/tamper/{id}` alters a stored record (404 if it does not exist).
+- `POST /audit/demo/chain/{on|off}` simulates a stopped chain and returns `{chain_enabled}`.

@@ -82,3 +82,15 @@ flowchart LR
     J --> K[10 Integrity check<br/>recompute and compare]
     G -- fail --> RB[Rollback<br/>audit record]
 ```
+## Where data lives
+| Data | Location | After a backend restart |
+|---|---|---|
+| Fixed code | The scanned project's own file and its Git branch `codesentry/fix-<id>` | Stays |
+| Proposals, diffs, original source | `backend/codesentry.db`, table `proposals` | Stays |
+| Audit records and hashes | `backend/codesentry.db`, table `audit_records` | Stays |
+| Contract source and compiled form | `contracts/AuditLog.sol`, `AuditLog.json` | Stays |
+| Hashes on the chain | Memory of the backend (default test chain) | Lost, then rewritten from `audit_records` at start-up |
+| Scan results on the screen | Browser page only | Lost; scan again |
+
+## Evaluation
+`eval/run_eval.py` scans every sample (3 timed runs each) and writes `raw_scan.csv` and `raw_timing.csv`; `eval/label_results.py` labels them against `samples/known_bugs.md`; `eval/audit_integrity_eval.py` measures the audit metric. It only accepts folders inside `samples/` or an explicit outside project, and restores `samples/` after every run.

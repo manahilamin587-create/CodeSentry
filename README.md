@@ -43,8 +43,11 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install -r requirements-audit.txt
+pip install py-evm --no-deps
 Copy-Item .env.example .env
 ```
+The audit and blockchain features need the two extra `pip install` lines. `py-evm` is installed with `--no-deps` because its optional `pysha3` part needs a C++ compiler on Windows and is not required.
 
 If PowerShell says running scripts is disabled, run this once and activate again:
 

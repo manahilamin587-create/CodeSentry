@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import "./AuditPage.css";
 
 const LABEL = {
   ok: "✓ matches chain",
@@ -76,10 +77,10 @@ export default function AuditPage() {
             {records.map((r) => (
               <tr key={r.record_id}>
                 <td>{r.record_id}</td>
-                <td title={r.timestamp}>{fmtTime(r.timestamp)}</td>
+                <td title={r.timestamp}>{new Date(r.timestamp).toLocaleString()}</td>
                 <td>{r.finding_id}</td>
-                <td>{r.decision}</td>
-                <td>{r.test_result}</td>
+                <td><span className={`cs-badge ${r.decision}`}>{r.decision}</span></td>
+                <td><span className={`cs-badge ${r.test_result}`}>{r.test_result}</span></td>
                 <td className="hash" title={r.record_hash}>
                   {r.record_hash.slice(0, 12)}…
                 </td>

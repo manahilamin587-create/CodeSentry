@@ -5,14 +5,15 @@ import ScanPage from "./pages/ScanPage";
 import FindingsPage from "./pages/FindingsPage";
 import AuditPage from "./pages/AuditPage";
 import IntegrityPage from "./pages/IntegrityPage";
-import MetricsPage from "./pages/MetricsPage";          
-
+import MetricsPage from "./pages/MetricsPage";   
+import BlockchainPage from "./pages/BlockchainPage";
 
 const TABS = [
   { id: "scan", label: "Scan & Fix" },
   { id: "findings", label: "Findings" },
   { id: "audit", label: "Audit trail" },
   { id: "integrity", label: "Integrity" },
+  { id: "blockchain", label: "Blockchain" },
   { id: "metrics", label: "Metrics" },
 ];
 
@@ -78,6 +79,7 @@ export default function App() {
       {tab === "findings" && <FindingsPage session={session} />}
       {tab === "audit" && <AuditPage />}
       {tab === "integrity" && <IntegrityPage />}
+      {tab === "blockchain" && <BlockchainPage />}
       {tab === "metrics" && <MetricsPage />} 
     </div>
   );

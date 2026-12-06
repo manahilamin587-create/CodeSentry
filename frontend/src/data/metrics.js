@@ -26,5 +26,5 @@ export const EIGHT = [
   { name: "Regression rate", owner: "Member 2", result: null },
   { name: "Analysis time", owner: "Member 1", result: "see chart below (scanners only, average of 3 runs)" },
   { name: "Approval-policy compliance", owner: "Member 2", result: null },
-    { name: "Audit-record integrity", owner: "Member 3", result: "5 of 5 tampered records detected; 0 false alarms on 15 untouched" },
+  { name: "Audit-record integrity", owner: "Member 3", result: "5 of 5 tampered records detected; 0 false alarms on 15 untouched" },
 ];

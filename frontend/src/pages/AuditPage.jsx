@@ -13,7 +13,10 @@ const CLASS = {
   pending: "status-wait",
   chain_unreachable: "status-wait",
 };
-
+const fmtTime = (ts) => {
+  const d = new Date(ts);
+  return isNaN(d) ? ts : d.toLocaleString();
+};
 export default function AuditPage() {
   const [records, setRecords] = useState([]);
   const [checks, setChecks] = useState({}); // record_id -> status from /audit/verify
@@ -73,7 +76,7 @@ export default function AuditPage() {
             {records.map((r) => (
               <tr key={r.record_id}>
                 <td>{r.record_id}</td>
-                <td>{r.timestamp}</td>
+                <td title={r.timestamp}>{fmtTime(r.timestamp)}</td>
                 <td>{r.finding_id}</td>
                 <td>{r.decision}</td>
                 <td>{r.test_result}</td>

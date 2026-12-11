@@ -6,7 +6,7 @@ One line: **AI finds. The developer approves. Tests verify. Blockchain records.*
 
 | Part | Folder | Job |
 |---|---|---|
-| Parser and scanners | `backend/app/parser`, `scanners` | List files; run Bandit, Ruff, mypy, pip-audit; one common `Finding` |
+| Parser and scanners | `backend/app/parser`, `scanners`, `scoring.py` | List files; run Bandit, Ruff, mypy, pip-audit, secrets scanner; map OWASP/CWE; score A–F; one common `Finding` |
 | AI | `backend/app/ai` | Review, explain, propose a fix for one function |
 | Safe apply | `ai/applier.py`, `runner`, `gitops.py`, `verify.py` | Hash check, apply, tests, Git branch, rollback, re-scan |
 | Audit chain | `backend/app/audit`, `contracts/` | Record, hash, store on chain, verify |
@@ -44,10 +44,12 @@ Steps 1 and 2 of the flow. Everything later starts from a finding, so this part 
 | Ruff | Unused imports, undefined names and syntax errors | bug |
 | mypy | Type errors (cache disabled, so scans leave no files and timings are cold) | bug |
 | pip-audit | Known vulnerabilities in `requirements.txt` | security |
+| Secrets scanner | Hardcoded AWS keys, private key headers, secret assignments, long mixed tokens (masked in output) | security |
 
-4. **One common Finding.** Each tool's own output is converted to the shared Finding record (see `docs/api.md`). The id is stable, so the audit record can refer to the same finding later.
-5. **De-duplication.** Findings are merged per file, line and category, and the most serious one is kept. The other tools that reported the same place are listed in the finding's details as "Also reported by".
-6. **Honest tool status.** For every tool the response says `ran` (with the number of findings), `skipped` (with the reason, for example no `requirements.txt`) or `failed` (with the reason). One failing tool never stops the others. The interface shows "Scanned N Python file(s) in <path>" and the status of every tool, so a scan with zero findings is never ambiguous.
+4. **One common Finding.** Each tool's own output is converted to the shared Finding record (see `docs/api.md`). The id is stable, so the audit record can refer to the same finding later. `secrets_scanner.py` uses the shared regex list in `secret_patterns.py` and masks every secret to its first 4 characters followed by `****` so neither `message` nor `code_snippet` leaks raw secrets.
+5. **De-duplication & OWASP/CWE enrichment.** Findings are merged per file, line and category, keeping the most serious one and listing other tools in `details` ("Also reported by"). After de-duplication, `scanners/owasp.py` populates `owasp` and `cwe` once for every mapped rule.
+6. **Security score (A–F).** `scoring.py` calculates `points = max(0, 100 - 10*HIGH - 5*MEDIUM - 1*LOW)` and maps it to grades `A`–`F`. The Scan page displays an SVG gauge and tracks the initial scan score in page state so a re-scan shows `"Before: D (52) → Now: B (81)"`.
+7. **Honest tool status.** For every tool the response says `ran` (with the number of findings), `skipped` (with the reason, for example no `requirements.txt`) or `failed` (with the reason). One failing tool never stops the others. The interface shows "Scanned N Python file(s) in <path>" and the status of every tool, so a scan with zero findings is never ambiguous.
 
 ### AI review (optional)
 
@@ -67,13 +69,16 @@ flowchart LR
     PA --> S2[Ruff]
     PA --> S3[mypy]
     PA --> S4[pip-audit]
+    PA --> S5[Secrets scanner]
     S1 --> F[Convert to Finding]
     S2 --> F
     S3 --> F
     S4 --> F
+    S5 --> F
     F --> D[De-duplicate<br/>file, line, category]
-    D --> R[Response<br/>findings and per-tool status]
-    R --> UI[Findings list<br/>and tool status]
+    D --> O[OWASP / CWE map<br/>and Score A-F]
+    O --> R[Response<br/>findings, score, tool status]
+    R --> UI[Findings list, badges,<br/>grade gauge, tool status]
     UI -. optional .-> AI[AI review<br/>one file per request]
     AI --> UI
 ```

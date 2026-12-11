@@ -555,3 +555,12 @@ select, input { padding: 9px 12px; border-radius: 8px; }
   color: var(--muted);
   font-size: 0.88rem;
 }
+
+/* ---------- Taskbook 3: Score trend ---------- */
+.score-trend { margin-top: 10px; }
+.score-trend-label {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}

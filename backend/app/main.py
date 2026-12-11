@@ -4,6 +4,7 @@ from app.scanners.dedupe import dedupe_findings
 from app.scanners.owasp import apply_owasp
 from app.scoring import score
 from app.priority import PriorityItem, rank
+from app.history import HistoryEntry, get_history, record_scan
 
 from pathlib import Path
 import hashlib
@@ -187,6 +188,10 @@ def scan_project(req: ScanRequest):
     unique = {f.id: f for f in findings}
     ordered = apply_owasp(dedupe_findings(list(unique.values())))
     points, grade = score(ordered)
+    try:
+        record_scan(str(root), points, grade, len(ordered))
+    except Exception as e:
+        print(f"[history] could not record scan: {e}")
     skipped = {f.path: f.skipped for f in project.files if f.skipped}
     return ScanResponse(
         project=project,
@@ -200,6 +205,15 @@ def scan_project(req: ScanRequest):
         grade=grade,
         fix_first=rank(ordered, limit=5),
     )
+
+
+@app.get("/history", response_model=list[HistoryEntry])
+def scan_history(project_path: str = "", limit: int = 10):
+    """Return recent scan scores and grades for a project in chronological order."""
+    if not project_path.strip():
+        return []
+    key = str(normalize_path(project_path))
+    return get_history(key, limit=limit)
 
 @app.post("/explain", response_model=Explanation)
 def explain(req: ExplainRequest):

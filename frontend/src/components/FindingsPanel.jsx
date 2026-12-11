@@ -55,6 +55,11 @@ export default function FindingsPanel({
         >
           <div className="top">
             <span className={`badge ${f.severity}`}>{f.severity}</span>
+            {(f.owasp || f.cwe) && (
+              <span className="badge owasp">
+                {[f.owasp, f.cwe].filter(Boolean).join(" · ")}
+              </span>
+            )}
             <strong>{f.rule_id}</strong>
             <span className={`tool ${f.tool === "ai-review" ? "ai" : ""}`}>{f.tool}</span>
           </div>

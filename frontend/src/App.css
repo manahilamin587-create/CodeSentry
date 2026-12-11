@@ -490,3 +490,12 @@ select, input { padding: 9px 12px; border-radius: 8px; }
 .card .fix-panel pre { max-height: 260px; overflow: auto; margin-top: 10px; background: #070a0e !important; color: var(--text) !important; }
 .card .fix-panel .actions { gap: 12px; margin: 4px 0 0; }
 .card .fix-panel .success, .card .fix-panel .warn, .card .fix-panel .info, .card .fix-panel .error { margin: 0; }
+
+/* ---------- Taskbook 2: OWASP badges ---------- */
+.finding .top { flex-wrap: wrap; }
+.badge.owasp {
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.35);
+  font-weight: 600;
+}

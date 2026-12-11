@@ -43,6 +43,13 @@ export default function DetailPanel({
         <>
           <h2>
             <span className={`badge ${selected.severity}`}>{selected.severity}</span>{" "}
+            {(selected.owasp || selected.cwe) && (
+              <>
+                <span className="badge owasp">
+                  {[selected.owasp, selected.cwe].filter(Boolean).join(" · ")}
+                </span>{" "}
+              </>
+            )}
             {selected.rule_id} · {selected.tool}
           </h2>
           <div className="loc">

@@ -1,6 +1,7 @@
 from app.parser.project_parser import IGNORED_DIRS, ProjectInfo, find_python_files, parse_project
 from app.scanners.base import ToolSkipped, normalize_path
 from app.scanners.dedupe import dedupe_findings
+from app.scanners.owasp import apply_owasp
 
 from pathlib import Path
 import hashlib
@@ -179,7 +180,7 @@ def scan_project(req: ScanRequest):
             tool_status[name] = ToolStatus(status="failed", reason=str(e))
 
     unique = {f.id: f for f in findings}
-    ordered = dedupe_findings(list(unique.values()))
+    ordered = apply_owasp(dedupe_findings(list(unique.values())))
     skipped = {f.path: f.skipped for f in project.files if f.skipped}
     return ScanResponse(
         project=project,
@@ -385,7 +386,7 @@ class ReviewRequest(BaseModel):
 def ai_review(req: ReviewRequest):
     root = resolve_project(req.project_path)
     try:
-        return review_file(root, req.file, req.known_findings)
+        return apply_owasp(review_file(root, req.file, req.known_findings))
     except ReviewError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:

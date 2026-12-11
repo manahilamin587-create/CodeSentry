@@ -109,9 +109,20 @@ def test_deduplicates_with_bandit_b105(tmp_path):
 
 def test_sample_secrets_project():  # S18
     sample = SAMPLES / "sample_secrets"
+    py_findings = secrets_scanner.scan(sample, only_file="keys.py")
+    assert len(py_findings) == 3
+
     findings = secrets_scanner.scan(sample)
-    assert len(findings) == 3
+    assert len(findings) == 6
+    raw_secrets = [
+        "AKIAIOSFODNN7EXAMPLE",
+        "sk-test-9a8b7c6d5e4f3a2b1c0d",
+        "-----BEGIN RSA PRIVATE KEY-----",
+        "sk-js-8f7e6d5c4b3a29182736",
+        "tok-html-9182736455aabbcc",
+        "sk-json-4455667788aabbcc",
+    ]
     for f in findings:
-        assert "AKIAIOSFODNN7EXAMPLE" not in f.message
-        assert "sk-test-9a8b7c6d5e4f3a2b1c0d" not in f.message
-        assert "-----BEGIN RSA PRIVATE KEY-----" not in f.message
+        for secret in raw_secrets:
+            assert secret not in f.message
+            assert secret not in f.code_snippet

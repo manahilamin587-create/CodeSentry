@@ -18,7 +18,21 @@ SKIP_DIRS = {
     ".ruff_cache",
     ".pytest_cache",
 }
-SCAN_EXTENSIONS = {".py", ".env", ".ini", ".cfg", ".conf", ".toml", ".yaml", ".yml", ".pem", ".key"}
+TEXT_EXTENSIONS = {
+    ".py",
+    ".js",
+    ".jsx",
+    ".ts",
+    ".html",
+    ".css",
+    ".json",
+    ".yml",
+    ".yaml",
+    ".txt",
+    ".cfg",
+    ".ini",
+}
+SCAN_EXTENSIONS = TEXT_EXTENSIONS
 MAX_FILE_BYTES = 1_000_000
 
 
@@ -34,7 +48,7 @@ def _is_scannable(path: Path, root: Path) -> bool:
         return False
     if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
         return False
-    return path.suffix.lower() in SCAN_EXTENSIONS or path.name.startswith(".env")
+    return path.suffix.lower() in TEXT_EXTENSIONS or path.name == ".env"
 
 
 def _iter_files(root: Path, only_file: str | None) -> list[Path]:

@@ -52,8 +52,11 @@ Rules for using it:
 | K34 | sample_secrets/keys.py | 1 | security | HIGH | Hardcoded AWS access key |
 | K35 | sample_secrets/keys.py | 2 | security | MEDIUM | Hardcoded service API key |
 | K36 | sample_secrets/keys.py | 3 | security | HIGH | Hardcoded private key header |
+| K37 | sample_secrets/app.js | 1 | security | MEDIUM | Hardcoded API key in JavaScript |
+| K38 | sample_secrets/index.html | 4 | security | MEDIUM | Hardcoded token in HTML script |
+| K39 | sample_secrets/config.json | 2 | security | MEDIUM | Hardcoded API key in JSON config |
 
-Totals: 36 planted problems (22 security, 14 bug) in 7 sample projects.
+Totals: 39 planted problems (25 security, 14 bug) in 7 sample projects.
 `sample_clean` has no planted problems and must report zero findings.
 
 ## Added after review

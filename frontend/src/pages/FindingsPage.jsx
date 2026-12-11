@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import FindingsFilters from "../components/FindingsFilters";
 import useFindingFilters from "../hooks/useFindingFilters";
 
-const COLUMNS = ["id", "tool", "category", "rule_id", "severity", "file", "line", "message"];
+const COLUMNS = ["id", "tool", "category", "rule_id", "severity", "owasp", "cwe", "file", "line", "message"];
 
 function toCsv(findings) {
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -74,6 +74,14 @@ export default function FindingsPage({ session: s }) {
                     <tr className="row" onClick={() => setOpen(open === f.id ? null : f.id)}>
                       <td>
                         <span className={`badge ${f.severity}`}>{f.severity}</span>
+                        {(f.owasp || f.cwe) && (
+                          <>
+                            {" "}
+                            <span className="badge owasp">
+                              {[f.owasp, f.cwe].filter(Boolean).join(" · ")}
+                            </span>
+                          </>
+                        )}
                       </td>
                       <td>{f.rule_id}</td>
                       <td>{f.tool}</td>

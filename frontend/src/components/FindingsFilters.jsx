@@ -32,6 +32,17 @@ export default function FindingsFilters({ filters: f, total, shown }) {
         </select>
       </label>
       <label>
+        OWASP
+        <select value={f.owasp} onChange={(e) => f.setOwasp(e.target.value)}>
+          <option value="all">All</option>
+          {f.owaspOptions.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
         Sort by
         <select value={f.sortBy} onChange={(e) => f.setSortBy(e.target.value)}>
           <option value="file">File and line</option>

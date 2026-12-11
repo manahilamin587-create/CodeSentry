@@ -6,8 +6,8 @@
 
 | # | Presenter | Click / say | Expected on screen |
 |---|---|---|---|
-| 1 | Member 1 | Scan & Fix -> enter the outside project path -> Scan | "Scanned N files in ...", per-tool status (ran / skipped with reason) |
-| 2 | Member 1 | Open one finding | Severity, tool, message |
+| 1 | Member 1 | Scan & Fix -> enter sample/project path -> Scan | "Scanned N files in ...", scan shows grade D (e.g. 52/100 on sample_app1), secrets findings with masked keys, per-tool status |
+| 2 | Member 1 | Open a finding | Severity, tool, message, and the OWASP / CWE badge (plus OWASP filter) |
 | 3 | Member 2 | Explain | Plain explanation and a false-positive note |
 | 4 | Member 2 | Show fix | Red/green diff, status pending. Say: nothing has changed yet |
 | 5 | Member 2 | Reject once, then show the file is unchanged | Status rejected |

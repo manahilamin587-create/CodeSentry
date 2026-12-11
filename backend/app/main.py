@@ -1,6 +1,8 @@
 from app.parser.project_parser import IGNORED_DIRS, ProjectInfo, find_python_files, parse_project
 from app.scanners.base import ToolSkipped, normalize_path
 from app.scanners.dedupe import dedupe_findings
+from app.scanners.owasp import apply_owasp
+from app.scoring import score
 
 from pathlib import Path
 import hashlib
@@ -32,6 +34,7 @@ from app.scanners import (
     mypy_scanner,
     pip_audit_scanner,
     ruff_scanner,
+    secrets_scanner,
 )
 
 app = FastAPI(title="CodeSentry", version="0.1.0")
@@ -54,6 +57,7 @@ SCANNERS = {
     "ruff": ruff_scanner.scan,
     "mypy": mypy_scanner.scan,
     "pip-audit": pip_audit_scanner.scan,
+    "secrets": secrets_scanner.scan,
 }
 
 def resolve_project(raw: str) -> Path:
@@ -119,6 +123,8 @@ class ScanResponse(BaseModel):
     files_scanned: int = 0
     scanned_path: str = ""
     skipped_files: dict[str, str] = {}
+    security_score: int = 100
+    grade: str = "A"
 
 
 class ExplainRequest(BaseModel):
@@ -177,7 +183,8 @@ def scan_project(req: ScanRequest):
             tool_status[name] = ToolStatus(status="failed", reason=str(e))
 
     unique = {f.id: f for f in findings}
-    ordered = dedupe_findings(list(unique.values()))
+    ordered = apply_owasp(dedupe_findings(list(unique.values())))
+    points, grade = score(ordered)
     skipped = {f.path: f.skipped for f in project.files if f.skipped}
     return ScanResponse(
         project=project,
@@ -187,6 +194,8 @@ def scan_project(req: ScanRequest):
         files_scanned=len(project.files),
         scanned_path=str(root),
         skipped_files=skipped,
+        security_score=points,
+        grade=grade,
     )
 
 @app.post("/explain", response_model=Explanation)
@@ -383,7 +392,7 @@ class ReviewRequest(BaseModel):
 def ai_review(req: ReviewRequest):
     root = resolve_project(req.project_path)
     try:
-        return review_file(root, req.file, req.known_findings)
+        return apply_owasp(review_file(root, req.file, req.known_findings))
     except ReviewError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:

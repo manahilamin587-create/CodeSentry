@@ -49,8 +49,11 @@ Rules for using it:
 | K31 | sample_pkg/src/inventory/stock.py | 2 | bug | LOW | Unused import os |
 | K32 | sample_pkg/src/inventory/stock.py | 17 | security | LOW | Hardcoded password |
 | K33 | sample_pkg/src/inventory/report.py | 2 | bug | MEDIUM | str + float type error |
+| K34 | sample_secrets/keys.py | 1 | security | HIGH | Hardcoded AWS access key |
+| K35 | sample_secrets/keys.py | 2 | security | MEDIUM | Hardcoded service API key |
+| K36 | sample_secrets/keys.py | 3 | security | HIGH | Hardcoded private key header |
 
-Totals: 33 planted problems (19 security, 14 bug) in 6 sample projects.
+Totals: 36 planted problems (22 security, 14 bug) in 7 sample projects.
 `sample_clean` has no planted problems and must report zero findings.
 
 ## Added after review

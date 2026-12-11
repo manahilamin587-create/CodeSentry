@@ -3,6 +3,7 @@ from app.scanners.base import ToolSkipped, normalize_path
 from app.scanners.dedupe import dedupe_findings
 from app.scanners.owasp import apply_owasp
 from app.scoring import score
+from app.priority import PriorityItem, rank
 
 from pathlib import Path
 import hashlib
@@ -125,6 +126,7 @@ class ScanResponse(BaseModel):
     skipped_files: dict[str, str] = {}
     security_score: int = 100
     grade: str = "A"
+    fix_first: list[PriorityItem] = []
 
 
 class ExplainRequest(BaseModel):
@@ -196,6 +198,7 @@ def scan_project(req: ScanRequest):
         skipped_files=skipped,
         security_score=points,
         grade=grade,
+        fix_first=rank(ordered, limit=5),
     )
 
 @app.post("/explain", response_model=Explanation)

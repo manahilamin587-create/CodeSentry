@@ -35,6 +35,7 @@ export default function useScanSession() {
   const [scoreInfo, setScoreInfo] = useState(null);
   const [initialScore, setInitialScore] = useState(null);
   const [hasRescanned, setHasRescanned] = useState(false);
+  const [fixFirst, setFixFirst] = useState([]);
 
   function rememberProject(path) {
     setRecent((old) => {
@@ -85,6 +86,7 @@ export default function useScanSession() {
       setToolErrors({});
       setScanInfo(null);
       setScoreInfo(null);
+      setFixFirst([]);
       setScanned(false);
       const data = await api("/scan", {
         method: "POST",
@@ -110,6 +112,7 @@ export default function useScanSession() {
         grade: data.grade ?? "A",
       };
       setScoreInfo(currentScore);
+      setFixFirst(data.fix_first || []);
       if (!initialScore || initialScore.path !== data.scanned_path) {
         setInitialScore({ path: data.scanned_path, ...currentScore });
         setHasRescanned(false);
@@ -215,6 +218,7 @@ export default function useScanSession() {
     scoreInfo,
     initialScore,
     hasRescanned,
+    fixFirst,
     select,
     scan,
     aiReview,

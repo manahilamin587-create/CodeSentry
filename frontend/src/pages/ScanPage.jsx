@@ -155,6 +155,33 @@ export default function ScanPage({ session: s }) {
         </div>
       )}
 
+      {s.scanned && s.fixFirst.length > 0 && (
+        <div className="panel fix-first-card">
+          <h2>Fix first</h2>
+          <div className="fix-first-list">
+            {s.fixFirst.map((item, idx) => {
+              const target = s.findings.find((f) => f.id === item.finding_id);
+              return (
+                <button
+                  key={item.finding_id}
+                  className="fix-first-row"
+                  onClick={() => target && s.select(target)}
+                  disabled={!target}
+                >
+                  <span className="fix-first-rank">#{idx + 1}</span>
+                  <span className={`badge ${item.severity}`}>{item.severity}</span>
+                  <strong>{item.rule_id}</strong>
+                  <span className="loc">
+                    {item.file}:{item.line}
+                  </span>
+                  <span className="fix-first-why">{item.why}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="layout">
         <FindingsPanel
           scanned={s.scanned}

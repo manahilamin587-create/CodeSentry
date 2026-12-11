@@ -5,9 +5,52 @@ import FolderBrowser from "../components/FolderBrowser";
 
 const shortName = (p) => p.split(/[\\/]/).filter(Boolean).pop() || p;
 
+const GRADE_COLOR = {
+  A: "#00e5a0",
+  B: "#38bdf8",
+  C: "#f5a524",
+  D: "#fb923c",
+  F: "#ff5370",
+};
+
+function ScoreGauge({ score, grade }) {
+  const R = 38;
+  const C = 2 * Math.PI * R;
+  const clamped = Math.max(0, Math.min(100, score));
+  const len = (clamped / 100) * C;
+  const color = GRADE_COLOR[grade] || GRADE_COLOR.F;
+  return (
+    <div className="score-gauge">
+      <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label={`Security grade ${grade}, score ${score} out of 100`}>
+        <circle cx="52" cy="52" r={R} fill="none" stroke="rgba(127,140,160,.2)" strokeWidth="12" />
+        <circle
+          cx="52"
+          cy="52"
+          r={R}
+          fill="none"
+          stroke={color}
+          strokeWidth="12"
+          strokeLinecap="round"
+          strokeDasharray={`${len} ${C - len}`}
+          transform="rotate(-90 52 52)"
+        />
+        <text x="52" y="50" textAnchor="middle" fontSize="24" fontWeight="800" fill={color}>
+          {grade}
+        </text>
+        <text x="52" y="68" textAnchor="middle" fontSize="12" fill="currentColor" opacity="0.8">
+          {score}/100
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 export default function ScanPage({ session: s }) {
   const [browsing, setBrowsing] = useState(false);
   const toolErrorList = Object.entries(s.toolErrors);
+  const highCount = s.findings.filter((f) => f.severity === "HIGH").length;
+  const medCount = s.findings.filter((f) => f.severity === "MEDIUM").length;
+  const lowCount = s.findings.filter((f) => f.severity === "LOW").length;
 
   return (
     <>
@@ -93,6 +136,23 @@ export default function ScanPage({ session: s }) {
       )}
       {s.reviewNotes.length > 0 && (
         <div className="warn">AI review skipped: {s.reviewNotes.join("; ")}</div>
+      )}
+
+      {s.scanned && s.scoreInfo && (
+        <div className="panel score-card">
+          <ScoreGauge score={s.scoreInfo.score} grade={s.scoreInfo.grade} />
+          <div className="score-meta">
+            <h2>Security score: Grade {s.scoreInfo.grade} ({s.scoreInfo.score}/100)</h2>
+            <p className="empty">
+              {highCount} HIGH (-10 each), {medCount} MEDIUM (-5 each), {lowCount} LOW (-1 each)
+            </p>
+            {s.hasRescanned && s.initialScore && (
+              <div className="score-delta">
+                Before: {s.initialScore.grade} ({s.initialScore.score}) → Now: {s.scoreInfo.grade} ({s.scoreInfo.score})
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       <div className="layout">

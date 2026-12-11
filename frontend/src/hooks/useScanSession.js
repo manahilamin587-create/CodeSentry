@@ -32,6 +32,9 @@ export default function useScanSession() {
   const [reviewSummary, setReviewSummary] = useState(null);
   const [error, setError] = useState("");
   const [recent, setRecent] = useState(loadRecent);
+  const [scoreInfo, setScoreInfo] = useState(null);
+  const [initialScore, setInitialScore] = useState(null);
+  const [hasRescanned, setHasRescanned] = useState(false);
 
   function rememberProject(path) {
     setRecent((old) => {
@@ -81,6 +84,7 @@ export default function useScanSession() {
       setProjectFiles([]);
       setToolErrors({});
       setScanInfo(null);
+      setScoreInfo(null);
       setScanned(false);
       const data = await api("/scan", {
         method: "POST",
@@ -101,6 +105,17 @@ export default function useScanSession() {
         tools: data.tool_status,
         skipped: data.skipped_files,
       });
+      const currentScore = {
+        score: data.security_score ?? 100,
+        grade: data.grade ?? "A",
+      };
+      setScoreInfo(currentScore);
+      if (!initialScore || initialScore.path !== data.scanned_path) {
+        setInitialScore({ path: data.scanned_path, ...currentScore });
+        setHasRescanned(false);
+      } else {
+        setHasRescanned(true);
+      }
       setScanned(true);
       rememberProject(data.scanned_path);
     });
@@ -197,6 +212,9 @@ export default function useScanSession() {
     reviewSummary,
     error,
     recent,
+    scoreInfo,
+    initialScore,
+    hasRescanned,
     select,
     scan,
     aiReview,

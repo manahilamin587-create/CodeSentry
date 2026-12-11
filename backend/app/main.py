@@ -2,6 +2,7 @@ from app.parser.project_parser import IGNORED_DIRS, ProjectInfo, find_python_fil
 from app.scanners.base import ToolSkipped, normalize_path
 from app.scanners.dedupe import dedupe_findings
 from app.scanners.owasp import apply_owasp
+from app.scoring import score
 
 from pathlib import Path
 import hashlib
@@ -122,6 +123,8 @@ class ScanResponse(BaseModel):
     files_scanned: int = 0
     scanned_path: str = ""
     skipped_files: dict[str, str] = {}
+    security_score: int = 100
+    grade: str = "A"
 
 
 class ExplainRequest(BaseModel):
@@ -181,6 +184,7 @@ def scan_project(req: ScanRequest):
 
     unique = {f.id: f for f in findings}
     ordered = apply_owasp(dedupe_findings(list(unique.values())))
+    points, grade = score(ordered)
     skipped = {f.path: f.skipped for f in project.files if f.skipped}
     return ScanResponse(
         project=project,
@@ -190,6 +194,8 @@ def scan_project(req: ScanRequest):
         files_scanned=len(project.files),
         scanned_path=str(root),
         skipped_files=skipped,
+        security_score=points,
+        grade=grade,
     )
 
 @app.post("/explain", response_model=Explanation)

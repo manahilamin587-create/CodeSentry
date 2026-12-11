@@ -32,6 +32,7 @@ from app.scanners import (
     mypy_scanner,
     pip_audit_scanner,
     ruff_scanner,
+    secrets_scanner,
 )
 
 app = FastAPI(title="CodeSentry", version="0.1.0")
@@ -54,6 +55,7 @@ SCANNERS = {
     "ruff": ruff_scanner.scan,
     "mypy": mypy_scanner.scan,
     "pip-audit": pip_audit_scanner.scan,
+    "secrets": secrets_scanner.scan,
 }
 
 def resolve_project(raw: str) -> Path:

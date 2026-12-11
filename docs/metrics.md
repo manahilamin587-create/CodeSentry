@@ -14,6 +14,8 @@ Measured on seven sample projects (sample_app1 to sample_app5, sample_clean and 
 
 **Security score formula (F3).** `score(findings)` starts at `100`, subtracts `10` per `HIGH` finding, `5` per `MEDIUM` finding, and `1` per `LOW` finding, floored at `0`. Grades: `A` (`>= 90`), `B` (`75–89`), `C` (`60–74`), `D` (`40–59`), `F` (`< 40`). On `sample_app1`, the scan scores `52` (Grade `D`); on `sample_secrets`, `75` (Grade `B`); on `sample_clean`, `100` (Grade `A`).
 
+**Taskbook 3: Secrets in other file types (G1).** Evaluated via `eval/secrets_files_eval.py` across 6 planted fake keys in `.js` (`app.js`, `aws.js`), `.html` (`index.html`), `.json` (`config.json`), `.env`, and `.yml` (`deploy.yml`) and saved in `eval/secrets_files_results.csv`: **found 6 of 6, keys visible in output: 0**. Note: 6 cases is a small test covering common configuration and web text files; it does not mean every secret format or language is covered.
+
 Precision = findings that match the key / all findings. Recall = key rows found by at least one finding / all key rows. A finding matches a key row when file and category agree and the line is within one line. An AI finding that matches a key row already counted is a duplicate and is not counted.
 
 **Bug precision.** The scanners reported 12 bug findings and all matched a planted bug; the clean sample produced none. With the AI review added, 7 more bug claims did not match a planted bug, mostly "this call might raise an exception" remarks, so precision falls to 66.7%.

@@ -6,7 +6,7 @@ One line: **AI finds. The developer approves. Tests verify. Blockchain records.*
 
 | Part | Folder | Job |
 |---|---|---|
-| Parser and scanners | `backend/app/parser`, `scanners`, `scoring.py` | List files; run Bandit, Ruff, mypy, pip-audit, secrets scanner; map OWASP/CWE; score A–F; one common `Finding` |
+| Parser and scanners | `backend/app/parser`, `scanners`, `scoring.py`, `priority.py`, `history.py` | List files; run Bandit, Ruff, mypy, pip-audit, secrets scanner (all text files); map OWASP/CWE; score A–F; rank Fix first; record scan history |
 | AI | `backend/app/ai` | Review, explain, propose a fix for one function |
 | Safe apply | `ai/applier.py`, `runner`, `gitops.py`, `verify.py` | Hash check, apply, tests, Git branch, rollback, re-scan |
 | Audit chain | `backend/app/audit`, `contracts/` | Record, hash, store on chain, verify |
@@ -44,11 +44,11 @@ Steps 1 and 2 of the flow. Everything later starts from a finding, so this part 
 | Ruff | Unused imports, undefined names and syntax errors | bug |
 | mypy | Type errors (cache disabled, so scans leave no files and timings are cold) | bug |
 | pip-audit | Known vulnerabilities in `requirements.txt` | security |
-| Secrets scanner | Hardcoded AWS keys, private key headers, secret assignments, long mixed tokens (masked in output) | security |
+| Secrets scanner | Hardcoded AWS keys, private key headers, secret assignments, long mixed tokens across `.py`, `.js`, `.jsx`, `.ts`, `.html`, `.css`, `.json`, `.yml`, `.yaml`, `.txt`, `.cfg`, `.ini`, and `.env` (masked in output) | security |
 
-4. **One common Finding.** Each tool's own output is converted to the shared Finding record (see `docs/api.md`). The id is stable, so the audit record can refer to the same finding later. `secrets_scanner.py` uses the shared regex list in `secret_patterns.py` and masks every secret to its first 4 characters followed by `****` so neither `message` nor `code_snippet` leaks raw secrets.
+4. **One common Finding.** Each tool's own output is converted to the shared Finding record (see `docs/api.md`). The id is stable, so the audit record can refer to the same finding later. `secrets_scanner.py` scans the text extensions listed above (plus exact `.env` files, skipping `.venv`, `node_modules`, `.git`, `__pycache__`, files over 1 MB, and non-UTF-8 files) using the shared regex list in `secret_patterns.py`, masking every secret to its first 4 characters followed by `****` so neither `message` nor `code_snippet` leaks raw secrets. The other four tools (`bandit`, `ruff`, `mypy`, `pip-audit`) stay Python-only; non-Python findings cannot be auto-fixed.
 5. **De-duplication & OWASP/CWE enrichment.** Findings are merged per file, line and category, keeping the most serious one and listing other tools in `details` ("Also reported by"). After de-duplication, `scanners/owasp.py` populates `owasp` and `cwe` once for every mapped rule.
-6. **Security score (A–F).** `scoring.py` calculates `points = max(0, 100 - 10*HIGH - 5*MEDIUM - 1*LOW)` and maps it to grades `A`–`F`. The Scan page displays an SVG gauge and tracks the initial scan score in page state so a re-scan shows `"Before: D (52) → Now: B (81)"`.
+6. **Security score, Fix first, and scan history.** `scoring.py` calculates `points = max(0, 100 - 10*HIGH - 5*MEDIUM - 1*LOW)` and maps it to grades `A`–`F`. `priority.py` ranks up to 5 urgent findings (`fix_first`) using deterministic rules (`HIGH=30, MEDIUM=15, LOW=5`, `+10` security, `+10` secrets) with a `why` reason. `history.py` persists `(project_path, scanned_at, score, grade, findings_count)` to `scan_history` in SQLite (numbers and path only) so the Scan page shows the `"Score trend"` dot chart once 2+ scans exist, and `"Before: D (52) → Now: B (81)"` on re-scan.
 7. **Honest tool status.** For every tool the response says `ran` (with the number of findings), `skipped` (with the reason, for example no `requirements.txt`) or `failed` (with the reason). One failing tool never stops the others. The interface shows "Scanned N Python file(s) in <path>" and the status of every tool, so a scan with zero findings is never ambiguous.
 
 ### AI review (optional)

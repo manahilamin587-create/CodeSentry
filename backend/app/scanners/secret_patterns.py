@@ -6,7 +6,13 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "hardcoded-secret",
         re.compile(
-            r"(?i)\b\w*(?:api[_-]?key|secret|token|password|passwd)\w*\s*=\s*([\"'])(?!\[REDACTED\])([^\"'\r\n]{8,})\1"
+            r"(?i)\b\w*(?:api[_-]?key|secret|token|password|passwd)\w*[\"']?\s*[:=]\s*([\"'])(?!\[REDACTED\])([^\"'\r\n]{8,})\1"
+        ),
+    ),
+    (
+        "env-secret",
+        re.compile(
+            r"(?i)^\s*(?:export\s+)?[A-Za-z0-9_]*(?:api[_-]?key|secret|token|password|passwd)[A-Za-z0-9_]*\s*[:=]\s*(?!\[REDACTED\])(?=[A-Za-z0-9_\-]{8,}(?:\s|$|#))(?=[A-Za-z0-9_\-]*[0-9])([A-Za-z0-9_\-]{8,})(?=\s|$|#)"
         ),
     ),
     (
@@ -24,6 +30,6 @@ HIGH_SEVERITY_PATTERNS = {"aws-access-key", "private-key"}
 
 def extract_secret(match: re.Match[str]) -> str:
     """Return the matched secret value from a pattern match."""
-    if match.lastindex and match.lastindex >= 2:
-        return match.group(2)
+    if match.lastindex:
+        return match.group(match.lastindex)
     return match.group(0)

@@ -45,6 +45,39 @@ function ScoreGauge({ score, grade }) {
   );
 }
 
+function ScoreTrend({ history }) {
+  if (!history || history.length < 2) return null;
+  const w = 260;
+  const h = 64;
+  const padX = 24;
+  const padY = 16;
+  const stepX = (w - padX * 2) / Math.max(1, history.length - 1);
+  const coords = history.map((entry, idx) => {
+    const x = padX + idx * stepX;
+    const y = h - padY - (Math.max(0, Math.min(100, entry.score)) / 100) * (h - padY * 2);
+    return { ...entry, x, y };
+  });
+  const points = coords.map((c) => `${c.x},${c.y}`).join(" ");
+  return (
+    <div className="score-trend">
+      <div className="score-trend-label">
+        Score trend: {history.map((e) => `${e.grade} ${e.score}`).join(" → ")}
+      </div>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Security score trend">
+        <polyline fill="none" stroke="#38bdf8" strokeWidth="2" points={points} />
+        {coords.map((c) => (
+          <g key={c.id}>
+            <circle cx={c.x} cy={c.y} r="4.5" fill={GRADE_COLOR[c.grade] || "#38bdf8"} />
+            <text x={c.x} y={c.y - 7} textAnchor="middle" fontSize="10" fill="currentColor">
+              {c.grade} {c.score}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export default function ScanPage({ session: s }) {
   const [browsing, setBrowsing] = useState(false);
   const toolErrorList = Object.entries(s.toolErrors);
@@ -151,6 +184,34 @@ export default function ScanPage({ session: s }) {
                 Before: {s.initialScore.grade} ({s.initialScore.score}) → Now: {s.scoreInfo.grade} ({s.scoreInfo.score})
               </div>
             )}
+            <ScoreTrend history={s.history} />
+          </div>
+        </div>
+      )}
+
+      {s.scanned && s.fixFirst.length > 0 && (
+        <div className="panel fix-first-card">
+          <h2>Fix first</h2>
+          <div className="fix-first-list">
+            {s.fixFirst.map((item, idx) => {
+              const target = s.findings.find((f) => f.id === item.finding_id);
+              return (
+                <button
+                  key={item.finding_id}
+                  className="fix-first-row"
+                  onClick={() => target && s.select(target)}
+                  disabled={!target}
+                >
+                  <span className="fix-first-rank">#{idx + 1}</span>
+                  <span className={`badge ${item.severity}`}>{item.severity}</span>
+                  <strong>{item.rule_id}</strong>
+                  <span className="loc">
+                    {item.file}:{item.line}
+                  </span>
+                  <span className="fix-first-why">{item.why}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

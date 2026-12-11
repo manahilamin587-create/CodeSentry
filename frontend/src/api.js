@@ -35,3 +35,7 @@ export const tamperRecord = (id) =>
   api(`/audit/demo/tamper/${id}`, { method: "POST" });
 export const setChain = (on) =>
   api(`/audit/demo/chain/${on ? "on" : "off"}`, { method: "POST" });
+
+// ---- Scan history (Member 1) ----
+export const getScanHistory = (projectPath) =>
+  api(`/history?project_path=${encodeURIComponent(projectPath)}`);

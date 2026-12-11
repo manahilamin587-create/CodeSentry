@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, sleep, sortFindings } from "../api";
+import { api, getScanHistory, sleep, sortFindings } from "../api";
 
 const REVIEW_PAUSE_MS = 10000; // keeps us under the free AI token limit
 const RECENT_KEY = "codesentry.recentProjects";
@@ -35,6 +35,8 @@ export default function useScanSession() {
   const [scoreInfo, setScoreInfo] = useState(null);
   const [initialScore, setInitialScore] = useState(null);
   const [hasRescanned, setHasRescanned] = useState(false);
+  const [fixFirst, setFixFirst] = useState([]);
+  const [history, setHistory] = useState([]);
 
   function rememberProject(path) {
     setRecent((old) => {
@@ -85,6 +87,8 @@ export default function useScanSession() {
       setToolErrors({});
       setScanInfo(null);
       setScoreInfo(null);
+      setFixFirst([]);
+      setHistory([]);
       setScanned(false);
       const data = await api("/scan", {
         method: "POST",
@@ -110,6 +114,12 @@ export default function useScanSession() {
         grade: data.grade ?? "A",
       };
       setScoreInfo(currentScore);
+      setFixFirst(data.fix_first || []);
+      try {
+        setHistory(await getScanHistory(data.scanned_path));
+      } catch {
+        setHistory([]);
+      }
       if (!initialScore || initialScore.path !== data.scanned_path) {
         setInitialScore({ path: data.scanned_path, ...currentScore });
         setHasRescanned(false);
@@ -215,6 +225,8 @@ export default function useScanSession() {
     scoreInfo,
     initialScore,
     hasRescanned,
+    fixFirst,
+    history,
     select,
     scan,
     aiReview,

@@ -37,3 +37,7 @@ export const setChain = (on) =>
   api(`/audit/demo/chain/${on ? "on" : "off"}`, { method: "POST" });
 export const lookupAudit = (hash) =>
   api(`/audit/lookup/${encodeURIComponent(hash.trim())}`);
+
+// ---- Scan history (Member 1) ----
+export const getScanHistory = (projectPath) =>
+  api(`/history?project_path=${encodeURIComponent(projectPath)}`);

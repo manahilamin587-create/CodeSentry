@@ -1,7 +1,9 @@
+import CountCheck from "../components/CountCheck";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import "./BlockchainPage.css";
 
+<CountCheck />
 const COLORS = { ok: "#00e5a0", bad: "#ff5d6c", wait: "#f5b942", blue: "#38bdf8", grey: "#8a94a6" };
 const DECISION_COLOR = { approved: COLORS.ok, rejected: COLORS.bad, "rolled-back": COLORS.wait };
 const TEST_COLOR = { pass: COLORS.ok, fail: COLORS.bad, error: COLORS.bad, "no-tests": COLORS.wait, "not-run": COLORS.grey };

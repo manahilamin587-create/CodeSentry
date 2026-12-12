@@ -211,3 +211,17 @@ Downloads `codesentry_audit_bundle.json` (`Content-Disposition: attachment`). Fi
 ## GET /audit/verify (new optional fields)
 
 Added: `database_count`, `chain_count`, `count_match` (true, false or null when the chain is unreachable), `status` (`ok`, `mismatch`, `count-mismatch` or `chain_unreachable`) and `message`. When the counts differ `ok` is false and `status` is `count-mismatch`. Existing fields are unchanged.
+## Hash links, signatures and report (Taskbook 2)
+
+`AuditEntry` also has `prev_hash` and `signature` (both null for records made before the upgrade).
+
+`GET /audit/verify` results now carry `signature` (`valid`, `invalid`, `unsigned`) and `link` (`ok`, `broken`, `legacy`), and `status` can also be `broken-link` or `bad-signature`. `mismatches` lists every record with `mismatch`, `broken-link` or `bad-signature`.
+
+## POST /audit/demo/delete/{record_id}
+Demo only. Deletes a stored record so the hash link breaks. 404 if the record does not exist.
+
+## POST /audit/demo/forge/{record_id}
+Demo only. Edits a record and recomputes its hash without the signing key, so verify returns `bad-signature`.
+
+## GET /report?project_path=...&download=true
+Scans the project and returns one printable HTML page: security grade, findings by OWASP category, the most serious findings, fix statuses and the audit summary. Counts, ids and statuses only; no code, diff, secret or key. `download=true` sends it as `codesentry_security_report.html`.

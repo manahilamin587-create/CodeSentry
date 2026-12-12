@@ -204,3 +204,7 @@ reachable.
 | Persistent chain (Hardhat or a public testnet) | Independent proof that survives restarts |
 | Several approvers or signed approvals | Stronger accountability |
 | More languages | Wider use |
+
+### Hash links and signed records
+
+Every audit record stores the hash of the record before it and an HMAC-SHA256 signature over its own hash and that previous hash. Deleting or reordering a record breaks a link, and the Blockchain page marks the exact place with a red link. Editing a record and recomputing its hash is caught by the signature, because the attacker does not hold the signing key. The record hash itself is unchanged, so the offline proof bundle still verifies. Records made before the upgrade keep working and show as unsigned old records. Limits: the signature is a shared secret and proves the record was made by this backend, not by a person; the default test chain is in memory; deleting the newest record is caught by the count check, not by the links.

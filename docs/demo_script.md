@@ -23,6 +23,9 @@
 | 15 | Member 3 | Verify proof tab: paste the record hash | Green "Verified" with decision, test result and time, no code |
 | 16 | Member 3 | Download the bundle, run `python tools/verify_bundle.py codesentry_audit_bundle.json` | `OK: N records verified` |
 | 17 | Member 3 | Change one character in the JSON, run it again | `ALTERED: record N does not match its hash` |
+| 18 | Member 3 | Blockchain tab -> select a middle block -> Demo: delete selected | The link before the next block turns red; the panel says which record is missing |
+| 19 | Member 3 | Select another block -> Demo: forge selected | BAD SIGNATURE on that block. Say: the attacker recomputed the hash but has no signing key |
+| 20 | Member 3 | Audit tab -> View report | One page with grade, OWASP table, fixes and the audit line |
 **Say at step 17:** the checker runs on a computer that never ran CodeSentry, so you do not have to trust our server.
 
 **If something fails:** stay calm, say what you expected, switch to the backup recording.

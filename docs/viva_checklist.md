@@ -64,11 +64,19 @@ Run them: `python -m pytest backend/tests -k audit -v` (all must pass).
 |---|---|
 | Why does an offline check matter? | The proof can be checked on a computer that never ran CodeSentry, without trusting our server. |
 | What does the public verify page reveal? | Hashes, decision, test result, time and chain status. No code, because the audit record does not contain any. |
-| What does the count check add over hash links? | It catches deleted records. In my evaluation hash links missed all 3 deletions, the count check caught all 3. |
+| What does the count check add over hash links? | It catches deleted records.In my evaluation hash links caught the 2 deletions from the middle but missed the newest record, and the count check caught all 3 deletions.
 | Why does the chain restart from the database? | The default test chain lives in memory. At startup the stored hashes are written back from the database. |
-| What are the honest limits? | An in-memory test chain; a deletion made while the backend is off is not seen; no signature yet (and a shared secret is not a public-key signature); 10 test cases is small; the bundle's links are built at export time. |
+| What are the honest limits? | An in-memory test chain; a deletion made while the backend is off is not seen; the signature is a shared secret (HMAC), not a public-key signature; 10 test cases is small; the bundle's links are built at export time. |
 | What does the bundle check beyond hash links? | Id gaps, the count, a final hash and the chain's count at export. In my evaluation it caught 10 of 10. |
+## D2. Hash links, signatures and report (Taskbook 2)
 
+| Question | Short answer |
+|---|---|
+| What does linking records add? | Each record holds the hash of the one before it, so deleting or reordering a record breaks a link and the page shows where. |
+| Why is the signature over the hash and the previous hash? | So nobody can rewrite a link without the key. Without it, a deleted record could be hidden by editing the next one's link. |
+| What does the signature not prove? | Who made the record. It is a shared secret, so it proves a program with the key made it. |
+| Why did you not put prev_hash inside the record hash? | The proof bundle and its offline checker recompute that hash without it. Changing it would break them for every new record. |
+| What is in the report? | Grade, OWASP categories, fix statuses and the audit result. Counts and ids only, no code and no key. |
 ## E. Before the demo
 
 | Check | Done |

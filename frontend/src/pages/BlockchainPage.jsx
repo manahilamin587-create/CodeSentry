@@ -7,6 +7,14 @@ import "./BlockchainPage.css";
 const COLORS = { ok: "#00e5a0", bad: "#ff5d6c", wait: "#f5b942", blue: "#38bdf8", grey: "#8a94a6" };
 const DECISION_COLOR = { approved: COLORS.ok, rejected: COLORS.bad, "rolled-back": COLORS.wait };
 const TEST_COLOR = { pass: COLORS.ok, fail: COLORS.bad, error: COLORS.bad, "no-tests": COLORS.wait, "not-run": COLORS.grey };
+const BAD_STATUS = ["mismatch", "broken-link", "bad-signature"];
+const isBad = (s) => BAD_STATUS.includes(s);
+const STATUS_TEXT = {
+  ok: "Matches the chain",
+  mismatch: "ALTERED: does not match the chain",
+  "broken-link": "BROKEN LINK: a record before this one was removed",
+  "bad-signature": "BAD SIGNATURE: not made by CodeSentry",
+};
 
 const fmtTime = (ts) => {
   const d = new Date(ts);
@@ -88,6 +96,12 @@ export default function BlockchainPage() {
     return m;
   }, [report]);
 
+  const info = useMemo(() => {
+    const m = {};
+    (report?.results || []).forEach((r) => { m[r.record_id] = r; });
+    return m;
+  }, [report]);
+
   const stored = records.filter((r) => r.chain_status === "stored").length;
   const pending = records.filter((r) => r.chain_status !== "stored").length;
   const altered = report ? report.mismatches.length : 0;
@@ -100,7 +114,17 @@ export default function BlockchainPage() {
 
   const last = records.slice(-7);
   const chosen = records.find((r) => r.record_id === sel) || last[last.length - 1];
-  const cls = (id) => (status[id] === "mismatch" ? "bad" : status[id] === "ok" || !status[id] ? "" : "wait");
+  const cls = (id) => (isBad(status[id]) ? "bad" : status[id] === "ok" || !status[id] ? "" : "wait");
+
+  const act = async (path) => {
+    try {
+      await api(path, { method: "POST" });
+    } catch (e) {
+      setError(e.message);
+      return;
+    }
+    await load();
+  };
 
   return (
     <div className="panel bc">
@@ -113,23 +137,26 @@ export default function BlockchainPage() {
         <div className="bc-step"><b>3. Chain</b>AuditLog contract stores the hash</div>
         <div className="bc-step"><b>4. Verify</b>Recompute and compare</div>
       </div>
-       <CountCheck />
+      <CountCheck />
       <DownloadBundle />
 
       {error && <div className="error">{error}</div>}
 
       <div className="bc-toolbar">
         <button className="btn primary" onClick={load} disabled={busy}>{busy ? "Checking…" : "Refresh and verify"}</button>
-         {report && (
+        {report && (
           <span className={`bc-pill ${report.ok ? "ok" : "bad"}`}>
             {report.ok
               ? "All records match the chain"
               : report.mismatches.length > 0
-                ? `ALTERED: record ${report.mismatches.join(", ")}`
+                ? `${report.status === "mismatch" ? "ALTERED" : report.status === "bad-signature" ? "BAD SIGNATURE" : "BROKEN LINK"}: record ${report.mismatches.join(", ")}`
                 : report.message || "Count mismatch"}
           </span>
         )}
         {report && <span className={`bc-pill ${report.chain_reachable ? "ok" : "wait"}`}>{report.chain_reachable ? "Chain reachable" : "Chain not reachable"}</span>}
+        <button className="btn" onClick={() => chosen && act(`/audit/demo/delete/${chosen.record_id}`)} disabled={!chosen}>Demo: delete selected</button>
+        <button className="btn" onClick={() => chosen && act(`/audit/demo/forge/${chosen.record_id}`)} disabled={!chosen}>Demo: forge selected</button>
+        <button className="btn" onClick={() => chosen && act(`/audit/demo/tamper/${chosen.record_id}`)} disabled={!chosen}>Demo: edit selected</button>
       </div>
 
       <div className="bc-cards">
@@ -147,12 +174,19 @@ export default function BlockchainPage() {
           <div className="bc-chain">
             {last.map((r, i) => (
               <div key={r.record_id} style={{ display: "flex" }}>
-                {i > 0 && <div className="bc-link" />}
+                {i > 0 && (
+                  <div
+                    className="bc-link"
+                    title={info[r.record_id]?.link === "broken" ? info[r.record_id].reason : "linked"}
+                    style={info[r.record_id]?.link === "broken" ? { background: "#ff5d6c", height: 4 } : undefined}
+                  />
+                )}
                 <button className={`bc-block ${cls(r.record_id)} ${chosen?.record_id === r.record_id ? "sel" : ""}`} onClick={() => setSel(r.record_id)}>
                   <div className="id">#{r.record_id}</div>
                   <div className="h">{r.record_hash.slice(0, 10)}…</div>
                   <div>{r.decision}</div>
-                  <div style={{ opacity: 0.7 }}>{status[r.record_id] === "mismatch" ? "ALTERED" : r.chain_status}</div>
+                  <div style={{ opacity: 0.7 }}>prev {r.prev_hash ? r.prev_hash.slice(0, 6) + "…" : "none"}</div>
+                  <div style={{ opacity: 0.7 }}>{isBad(status[r.record_id]) ? status[r.record_id].toUpperCase() : r.chain_status}</div>
                 </button>
               </div>
             ))}
@@ -166,7 +200,9 @@ export default function BlockchainPage() {
                 <dt>Time</dt><dd>{fmtTime(chosen.timestamp)}</dd>
                 <dt>Record hash</dt><dd className="hash">{chosen.record_hash}</dd>
                 <dt>Transaction</dt><dd className="hash">{chosen.chain_tx || "not on chain yet"}</dd>
-                <dt>Check</dt><dd>{status[chosen.record_id] === "mismatch" ? "ALTERED: does not match the chain" : status[chosen.record_id] === "ok" ? "Matches the chain" : status[chosen.record_id] || "not checked"}</dd>
+                <dt>Previous hash</dt><dd className="hash">{chosen.prev_hash || "none (made before hash links)"}</dd>
+                <dt>Signature</dt><dd>{info[chosen.record_id]?.signature || "not checked"}</dd>
+                <dt>Check</dt><dd>{STATUS_TEXT[status[chosen.record_id]] || status[chosen.record_id] || "not checked"}{info[chosen.record_id]?.reason ? ` (${info[chosen.record_id].reason})` : ""}</dd>
               </dl>
             </div>
           )}

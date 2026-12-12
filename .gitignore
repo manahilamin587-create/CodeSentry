@@ -7,3 +7,4 @@ node_modules/
 .mypy_cache/
 .ruff_cache/
 *.db
+.audit_signing_key

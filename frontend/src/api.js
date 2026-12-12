@@ -41,3 +41,10 @@ export const lookupAudit = (hash) =>
 // ---- Scan history (Member 1) ----
 export const getScanHistory = (projectPath) =>
   api(`/history?project_path=${encodeURIComponent(projectPath)}`);
+
+
+// ---- Hash links, signatures and report (Member 3) ----
+export const deleteRecord = (id) => api(`/audit/demo/delete/${id}`, { method: "POST" });
+export const forgeRecord = (id) => api(`/audit/demo/forge/${id}`, { method: "POST" });
+export const reportUrl = (path, download = false) =>
+  `${API}/report?project_path=${encodeURIComponent(path)}${download ? "&download=true" : ""}`;

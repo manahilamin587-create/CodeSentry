@@ -100,3 +100,12 @@ def read_hash(record_id: int) -> str | None:
     except Exception as e:
         raise ChainError(f"Could not read from the chain: {e}") from e
     return bytes(stored).hex() if exists else None
+
+
+def read_count() -> int:
+    """How many records the chain holds right now."""
+    contract = _contract()
+    try:
+        return int(contract.functions.count().call())
+    except Exception as e:
+        raise ChainError(f"Could not read the count from the chain: {e}") from e

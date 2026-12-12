@@ -36,6 +36,24 @@ def resync_after_restart() -> None:
         pass
 
 
+def count_check() -> dict:
+    """G9: compare how many records the database has with how many the chain holds.
+    Hash links catch an edited record; only a count catches a deleted newest one."""
+    records = store.list_records()
+    database_count = len(records)
+    stored = sum(1 for r in records if r["chain_status"] == "stored")
+    try:
+        chain_count = chain.read_count()
+    except ChainError:
+        return {"database_count": database_count, "chain_count": None, "match": None}
+    return {
+        "database_count": database_count,
+        "chain_count": chain_count,
+        # records still waiting for the chain are not expected on it yet
+        "match": chain_count == stored,
+    }
+
+
 def verify_all() -> VerifyReport:
     items: list[VerifyItem] = []
     reachable = True
@@ -74,8 +92,23 @@ def verify_all() -> VerifyReport:
             ))
         else:
             items.append(VerifyItem(record_id=rid, status="ok"))
+
     bad = [i.record_id for i in items if i.status == "mismatch"]
+    counts = count_check()
+    count_bad = counts["match"] is False
+    if bad:
+        status, message = "mismatch", f"{len(bad)} record(s) do not match their hash."
+    elif count_bad:
+        status = "count-mismatch"
+        message = (f"Database has {counts['database_count']} records, "
+                   f"chain has {counts['chain_count']}.")
+    elif not reachable:
+        status, message = "chain_unreachable", "Chain not reachable."
+    else:
+        status, message = "ok", "All records match."
     return VerifyReport(
-        ok=not bad, chain_reachable=reachable, checked=len(items),
+        ok=not bad and not count_bad, chain_reachable=reachable, checked=len(items),
         mismatches=bad, results=items,
+        database_count=counts["database_count"], chain_count=counts["chain_count"],
+        count_match=counts["match"], status=status, message=message,
     )

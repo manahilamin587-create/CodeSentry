@@ -45,3 +45,9 @@ class VerifyReport(BaseModel):
     checked: int
     mismatches: list[int]
     results: list[VerifyItem]
+    # G9: optional count check (anything that reads /audit/verify today keeps working)
+    database_count: int | None = None
+    chain_count: int | None = None
+    count_match: bool | None = None
+    status: str = ""  # ok, mismatch, count-mismatch, chain_unreachable
+    message: str = ""

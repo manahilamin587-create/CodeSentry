@@ -5,9 +5,85 @@ import FolderBrowser from "../components/FolderBrowser";
 
 const shortName = (p) => p.split(/[\\/]/).filter(Boolean).pop() || p;
 
+const GRADE_COLOR = {
+  A: "#00e5a0",
+  B: "#38bdf8",
+  C: "#f5a524",
+  D: "#fb923c",
+  F: "#ff5370",
+};
+
+function ScoreGauge({ score, grade }) {
+  const R = 38;
+  const C = 2 * Math.PI * R;
+  const clamped = Math.max(0, Math.min(100, score));
+  const len = (clamped / 100) * C;
+  const color = GRADE_COLOR[grade] || GRADE_COLOR.F;
+  return (
+    <div className="score-gauge">
+      <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label={`Security grade ${grade}, score ${score} out of 100`}>
+        <circle cx="52" cy="52" r={R} fill="none" stroke="rgba(127,140,160,.2)" strokeWidth="12" />
+        <circle
+          cx="52"
+          cy="52"
+          r={R}
+          fill="none"
+          stroke={color}
+          strokeWidth="12"
+          strokeLinecap="round"
+          strokeDasharray={`${len} ${C - len}`}
+          transform="rotate(-90 52 52)"
+        />
+        <text x="52" y="50" textAnchor="middle" fontSize="24" fontWeight="800" fill={color}>
+          {grade}
+        </text>
+        <text x="52" y="68" textAnchor="middle" fontSize="12" fill="currentColor" opacity="0.8">
+          {score}/100
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function ScoreTrend({ history }) {
+  if (!history || history.length < 2) return null;
+  const w = 260;
+  const h = 64;
+  const padX = 24;
+  const padY = 16;
+  const stepX = (w - padX * 2) / Math.max(1, history.length - 1);
+  const coords = history.map((entry, idx) => {
+    const x = padX + idx * stepX;
+    const y = h - padY - (Math.max(0, Math.min(100, entry.score)) / 100) * (h - padY * 2);
+    return { ...entry, x, y };
+  });
+  const points = coords.map((c) => `${c.x},${c.y}`).join(" ");
+  return (
+    <div className="score-trend">
+      <div className="score-trend-label">
+        Score trend: {history.map((e) => `${e.grade} ${e.score}`).join(" → ")}
+      </div>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Security score trend">
+        <polyline fill="none" stroke="#38bdf8" strokeWidth="2" points={points} />
+        {coords.map((c) => (
+          <g key={c.id}>
+            <circle cx={c.x} cy={c.y} r="4.5" fill={GRADE_COLOR[c.grade] || "#38bdf8"} />
+            <text x={c.x} y={c.y - 7} textAnchor="middle" fontSize="10" fill="currentColor">
+              {c.grade} {c.score}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export default function ScanPage({ session: s }) {
   const [browsing, setBrowsing] = useState(false);
   const toolErrorList = Object.entries(s.toolErrors);
+  const highCount = s.findings.filter((f) => f.severity === "HIGH").length;
+  const medCount = s.findings.filter((f) => f.severity === "MEDIUM").length;
+  const lowCount = s.findings.filter((f) => f.severity === "LOW").length;
 
   return (
     <>
@@ -93,6 +169,51 @@ export default function ScanPage({ session: s }) {
       )}
       {s.reviewNotes.length > 0 && (
         <div className="warn">AI review skipped: {s.reviewNotes.join("; ")}</div>
+      )}
+
+      {s.scanned && s.scoreInfo && (
+        <div className="panel score-card">
+          <ScoreGauge score={s.scoreInfo.score} grade={s.scoreInfo.grade} />
+          <div className="score-meta">
+            <h2>Security score: Grade {s.scoreInfo.grade} ({s.scoreInfo.score}/100)</h2>
+            <p className="empty">
+              {highCount} HIGH (-10 each), {medCount} MEDIUM (-5 each), {lowCount} LOW (-1 each)
+            </p>
+            {s.hasRescanned && s.initialScore && (
+              <div className="score-delta">
+                Before: {s.initialScore.grade} ({s.initialScore.score}) → Now: {s.scoreInfo.grade} ({s.scoreInfo.score})
+              </div>
+            )}
+            <ScoreTrend history={s.history} />
+          </div>
+        </div>
+      )}
+
+      {s.scanned && s.fixFirst.length > 0 && (
+        <div className="panel fix-first-card">
+          <h2>Fix first</h2>
+          <div className="fix-first-list">
+            {s.fixFirst.map((item, idx) => {
+              const target = s.findings.find((f) => f.id === item.finding_id);
+              return (
+                <button
+                  key={item.finding_id}
+                  className="fix-first-row"
+                  onClick={() => target && s.select(target)}
+                  disabled={!target}
+                >
+                  <span className="fix-first-rank">#{idx + 1}</span>
+                  <span className={`badge ${item.severity}`}>{item.severity}</span>
+                  <strong>{item.rule_id}</strong>
+                  <span className="loc">
+                    {item.file}:{item.line}
+                  </span>
+                  <span className="fix-first-why">{item.why}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       <div className="layout">

@@ -1,7 +1,7 @@
 from app.models.finding import Finding, Severity
 
 SEVERITY_RANK = {Severity.LOW: 0, Severity.MEDIUM: 1, Severity.HIGH: 2}
-TOOL_ORDER = {"bandit": 0, "ruff": 1, "mypy": 2, "pip-audit": 3}
+TOOL_ORDER = {"bandit": 0, "ruff": 1, "mypy": 2, "pip-audit": 3, "secrets": 4}
 
 
 def dedupe_findings(findings: list[Finding]) -> list[Finding]:

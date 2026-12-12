@@ -2,13 +2,19 @@
 
 Measured on seven sample projects (sample_app1 to sample_app5, sample_clean and sample_pkg) with 33 planted problems plus one problem added after review (A01). Scanners: ruff, bandit, mypy and pip-audit, de-duplicated. The AI review is reported separately. Source: `eval/raw_scan.csv` and `eval/raw_timing.csv` from `eval/run_eval.py`, labelled by `eval/label_results.py` against `samples/known_bugs.md`. Results: `eval/bug_results.csv`, `eval/security_results.csv`, `eval/analysis_time.csv`, `eval/metrics_summary.md`.
 
-| Metric | Scanners only | Scanners + AI review |
-|---|---|---|
-| Bug precision | 100.0% | 66.7% |
-| Bug recall | 85.7% | 100.0% |
-| Security precision | 86.4% | 84.6% |
-| Security recall | 85.0% | 100.0% |
-| False-positive rate | 8.8% | 23.4% |
+| Metric | Scanners only | Scanners + AI review | Scanners including secrets scanner (8 samples) |
+|---|---|---|---|
+| Bug precision | 100.0% | 66.7% | 100.0% (12/12) |
+| Bug recall | 85.7% | 100.0% | 85.7% (12/14) |
+| Security precision | 86.4% | 84.6% | 88.5% (23/26) |
+| Security recall | 85.0% | 100.0% | 91.3% (21/23) |
+| False-positive rate | 8.8% | 23.4% | 7.9% (3/38) |
+
+**Taskbook 2: Scanners including secrets scanner.** Re-running `eval/run_eval.py` (stored in `eval/raw_scan_secrets.csv` and `eval/raw_timing_secrets.csv`) with `secrets_scanner` registered and `samples/sample_secrets` (K34–K36) added: on the original 7 samples, security recall increases from 85.0% (17/20) to 90.0% (18/20) because `K03` (`API_KEY` in `sample_app1/config.py`) is now caught without AI review, with 87.0% (20/23) security precision and 8.6% (3/35) false-positive rate. Across all 8 sample projects (including `sample_secrets`), security recall is 91.3% (21/23), security precision is 88.5% (23/26), and false-positive rate is 7.9% (3/38), with 0 findings on `sample_clean`.
+
+**Security score formula (F3).** `score(findings)` starts at `100`, subtracts `10` per `HIGH` finding, `5` per `MEDIUM` finding, and `1` per `LOW` finding, floored at `0`. Grades: `A` (`>= 90`), `B` (`75–89`), `C` (`60–74`), `D` (`40–59`), `F` (`< 40`). On `sample_app1`, the scan scores `52` (Grade `D`); on `sample_secrets`, `75` (Grade `B`); on `sample_clean`, `100` (Grade `A`).
+
+**Taskbook 3: Secrets in other file types (G1).** Evaluated via `eval/secrets_files_eval.py` across 6 planted fake keys in `.js` (`app.js`, `aws.js`), `.html` (`index.html`), `.json` (`config.json`), `.env`, and `.yml` (`deploy.yml`) and saved in `eval/secrets_files_results.csv`: **found 6 of 6, keys visible in output: 0**. Note: 6 cases is a small test covering common configuration and web text files; it does not mean every secret format or language is covered.
 
 Precision = findings that match the key / all findings. Recall = key rows found by at least one finding / all key rows. A finding matches a key row when file and category agree and the line is within one line. An AI finding that matches a key row already counted is a duplicate and is not counted.
 

@@ -8,7 +8,7 @@ All requests and responses are JSON. Validation errors (a missing or wrongly typ
 
 | Group | Endpoints | Owner |
 |---|---|---|
-| Analysis | `GET /health`, `POST /scan`, `POST /ai-review`, `GET /browse` | Member 1 |
+| Analysis | `GET /health`, `POST /scan`, `GET /history`, `POST /ai-review`, `GET /browse` | Member 1 |
 | Fix, test and Git | `POST /explain`, `POST /propose-fix`, `GET /proposals/{id}`, `POST /proposals/{id}/reject`, `/approve`, `/test`, `/rollback`, `/commit`, `/verify` | Member 2 |
 | Audit | `POST /audit`, `GET /audit`, `GET /audit/verify`, `POST /audit/retry`, `POST /audit/demo/tamper/{id}`, `POST /audit/demo/chain/{state}` | Member 3 |
 
@@ -17,15 +17,17 @@ All requests and responses are JSON. Validation errors (a missing or wrongly typ
 | Field | Type | Meaning |
 |---|---|---|
 | id | string | Stable id: `<tool>-<rule_id>-<file>-<line>` (AI review: `ai-<SLUG>-<file>-<line>`; pip-audit uses the vulnerability id as the rule). It changes only if the line number changes. The audit record refers to it. |
-| tool | string | `bandit`, `ruff`, `mypy`, `pip-audit` or `ai-review` |
+| tool | string | `bandit`, `ruff`, `mypy`, `pip-audit`, `secrets` or `ai-review` |
 | category | string | `bug` or `security` |
-| rule_id | string | The tool's rule, e.g. `B307`, `F821`, `name-defined` |
+| rule_id | string | The tool's rule, e.g. `B307`, `F821`, `name-defined`, `aws-access-key` |
 | severity | string | `LOW`, `MEDIUM` or `HIGH` |
 | file | string | Path relative to the project folder, with forward slashes |
 | line | integer | 1-based line number |
 | message | string | Short description |
-| code_snippet | string | The offending line (optional, empty by default) |
+| code_snippet | string | The offending line (optional, empty by default; secret values are masked with first 4 chars + `****`) |
 | details | string | Longer explanation (AI review) and "Also reported by: ..." when findings from several tools were merged (optional) |
+| owasp | string | OWASP Top 10 category when mapped, e.g. `A03 Injection` (optional, empty by default) |
+| cwe | string | CWE identifier when mapped, e.g. `CWE-89` (optional, empty by default) |
 
 Required fields: `id`, `tool`, `category`, `rule_id`, `severity`, `file`, `line`, `message`.
 
@@ -48,10 +50,16 @@ Response:
 - `tool_errors`: tool name to error text (failed tools only)
 - `files_scanned`, `scanned_path` (the absolute, cleaned path)
 - `skipped_files`: file path to reason (files over 1 MB or not UTF-8)
+- `security_score`: integer `0–100` computed as `max(0, 100 - 10*HIGH - 5*MEDIUM - 1*LOW)`
+- `grade`: letter grade `A` (`>= 90`), `B` (`75–89`), `C` (`60–74`), `D` (`40–59`), `F` (`< 40`)
+- `fix_first`: top 5 prioritized findings (`{finding_id, file, line, tool, rule_id, severity, category, score, why, owasp}`) ranked by fixed rules (`HIGH=30, MEDIUM=15, LOW=5`, `+10` security, `+10` secrets; tie-break by `file`, `line`)
 
-One tool failing never stops the others: it is reported as `failed` with a reason, and the rest of the scan still runs.
+One tool failing never stops the others: it is reported as `failed` with a reason, and the rest of the scan still runs. A summary row `(project_path, scanned_at, score, grade, findings_count)` is recorded to `scan_history` inside a `try` block so history failures never break a scan.
 
 Errors: 400 folder does not exist / path is a file / no Python files found; 403 no permission to read the folder.
+
+## GET /history?project_path=...&limit=10
+Returns up to `limit` recent `HistoryEntry` objects (`{id, project_path, scanned_at, score, grade, findings_count}`) for the given project path in chronological order (oldest to newest). Stores numbers, grade, timestamp, and path only—never source code or findings. Returns `[]` for an empty or unknown path.
 
 ## POST /ai-review
 Request: `{"project_path": "...", "file": "src/app.py", "known_findings": [Finding]}`.

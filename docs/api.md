@@ -184,3 +184,30 @@ Writes queued records to the chain after it returns. Returns the list of AuditEn
 
 ## POST /audit/demo/chain/{state}
 **Demo only.** `state` is `off` to simulate a stopped chain and `on` to restore it.
+
+## GET /audit/lookup/{record_hash}
+
+Look a record up by its hash. `record_hash` is the full SHA-256 (hex) or its first 12 characters. Always returns 200; read `status`.
+
+```json
+{
+  "status": "ok",
+  "message": "The record exists and its hash recomputes correctly.",
+  "record_id": 12,
+  "record_hash": "…", "recomputed_hash": "…", "diff_hash": "…",
+  "finding_id": "…", "file": "…",
+  "decision": "approved", "test_result": "pass", "approver": "…",
+  "timestamp": "…", "chain_status": "stored", "chain_hash": "…",
+  "signature_check": null
+}
+```
+
+`status` is `ok`, `altered` or `not-found`. For `not-found` only `status` and `message` are filled. The reply never contains code or a diff.
+
+## GET /audit/export
+
+Downloads `codesentry_audit_bundle.json` (`Content-Disposition: attachment`). Fields: `format`, `exported_at`, `count`, `chain_count`, `final_hash`, `signatures` (a note), and `records[]` with `record_id`, the audit fields, `record_hash`, `prev_hash` and `chain_status`. Check it offline with `python tools/verify_bundle.py <file>`.
+
+## GET /audit/verify (new optional fields)
+
+Added: `database_count`, `chain_count`, `count_match` (true, false or null when the chain is unreachable), `status` (`ok`, `mismatch`, `count-mismatch` or `chain_unreachable`) and `message`. When the counts differ `ok` is false and `status` is `count-mismatch`. Existing fields are unchanged.

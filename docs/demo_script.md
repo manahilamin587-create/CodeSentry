@@ -19,8 +19,11 @@
 | 11 | Member 3 | Click Verify | Every row green: matches chain |
 | 12 | Member 3 | Integrity tab -> Alter record # -> Verify | Red ALTERED, the record named |
 | 13 | Member 3 | `POST /audit/demo/chain/off`, approve a fix | Record saved as waiting for chain; turn on, retry, goes green |
-
-**Say at step 12:** the hash of the stored record no longer matches the hash that was written when the decision was made.
+| 14 | Member 3 | Blockchain tab | "Database N, Chain N" with a green tick |
+| 15 | Member 3 | Verify proof tab: paste the record hash | Green "Verified" with decision, test result and time, no code |
+| 16 | Member 3 | Download the bundle, run `python tools/verify_bundle.py codesentry_audit_bundle.json` | `OK: N records verified` |
+| 17 | Member 3 | Change one character in the JSON, run it again | `ALTERED: record N does not match its hash` |
+**Say at step 17:** the checker runs on a computer that never ran CodeSentry, so you do not have to trust our server.
 
 **If something fails:** stay calm, say what you expected, switch to the backup recording.
 

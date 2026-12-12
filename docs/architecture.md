@@ -151,4 +151,23 @@ flowchart LR
 
 ## Evaluation
 `eval/run_eval.py` scans every sample (3 timed runs each) and writes `raw_scan.csv` and `raw_timing.csv`; `eval/label_results.py` labels them against `samples/known_bugs.md`; `eval/audit_integrity_eval.py` measures the audit metric. It only accepts folders inside `samples/` or an explicit outside project, and restores `samples/` after every run.
-<!-- Last reviewed: audit helpers, data-location and evaluation sections -->
+
+## Proof and trust (Member 3, Taskbook 3)
+
+### Chain count check (G9)
+
+`GET /audit/verify` also returns `database_count`, `chain_count`, `count_match`, `status` and `message`. The database count is the number of audit records; the chain count is the number the contract holds (`count()`). Records still waiting for the chain are not counted as missing. If the counts differ, the status is `count-mismatch` with a message such as "Database has 49 records, chain has 50". Hash links cannot see a deleted record because they only check records that exist; the count can. The Blockchain page shows "Database N, Chain N" with a green tick, or the mismatch in red.
+
+**Restart test (observed on 12 Dec 2026):** I stopped the backend, started it again and opened the Blockchain page. It showed "Database <N>, Chain <N>" (<rebuilt from the database / empty>). The default test chain lives in memory and is empty after a restart, so `resync_after_restart()` writes the stored hashes back from the database at startup.
+
+**Limit:** a deletion made while the backend is stopped is not detected, because the chain is rebuilt from the rows that remain. It is detected when made while the backend runs. A persistent chain (`CHAIN_URL`) would close this gap, but it was not demonstrated.
+
+### Verify by hash (G7)
+
+`GET /audit/lookup/{record_hash}` accepts a full hash or its first 12 characters. `ok`: the record exists and its hash recomputes correctly. `altered`: it exists but the stored content no longer matches its hash. `not-found`: no such record. The reply holds hashes, decision, test result, time and chain status only; the audit record never contains code or a diff, so the public Verify page cannot show any. The signature check field stays empty until F8 exists. A fix certificate links to `/?verify=<record_hash>`, and the Verify proof tab reads that value and checks it on load.
+
+### Offline proof bundle (G8)
+
+`GET /audit/export` downloads `codesentry_audit_bundle.json`: every record in order with its hash and a `prev_hash` link (the running hash `sha256(prev_hash + record_hash)`), the record count, the number of hashes the chain held at export, and a final hash. No code, diff or signing key is included. `tools/verify_bundle.py` uses only the Python standard library: it recomputes every record hash, checks ids run 1, 2, 3 without a gap, checks every link, the count, the final hash and the chain count, and prints `OK: N records verified` or `ALTERED: record N does not match its hash`, exiting with a non-zero code on failure. It reads files with or without a BOM. Signatures are skipped with a clear message because no signature data exists yet.
+
+**Honest limit:** the links are built at export time. The bundle proves it is internally consistent and that it matches the chain count at export. To trust it, compare the final hash and count with the Blockchain page.

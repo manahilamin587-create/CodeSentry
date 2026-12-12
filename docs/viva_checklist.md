@@ -58,6 +58,17 @@ Run them: `python -m pytest backend/tests -k audit -v` (all must pass).
 | Is code sent to the cloud? | Only small snippets go to the AI provider, which can be swapped. |
 | Why human approval? | An unreviewed AI change can break working code; the developer decides, tests verify, the chain records it. |
 
+## Questions for Taskbook 3 (Member 3)
+
+| Question | Answer |
+|---|---|
+| Why does an offline check matter? | The proof can be checked on a computer that never ran CodeSentry, without trusting our server. |
+| What does the public verify page reveal? | Hashes, decision, test result, time and chain status. No code, because the audit record does not contain any. |
+| What does the count check add over hash links? | It catches deleted records. In my evaluation hash links missed all 3 deletions, the count check caught all 3. |
+| Why does the chain restart from the database? | The default test chain lives in memory. At startup the stored hashes are written back from the database. |
+| What are the honest limits? | An in-memory test chain; a deletion made while the backend is off is not seen; no signature yet (and a shared secret is not a public-key signature); 10 test cases is small; the bundle's links are built at export time. |
+| What does the bundle check beyond hash links? | Id gaps, the count, a final hash and the chain's count at export. In my evaluation it caught 10 of 10. |
+
 ## E. Before the demo
 
 | Check | Done |

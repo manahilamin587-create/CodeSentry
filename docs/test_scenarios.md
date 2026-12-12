@@ -13,3 +13,11 @@ All earlier scenarios (S1 to S24 from Taskbooks 1 and 2) must still pass.
 | S31 | Member 3 | Look up a real record hash, an altered one and a random one | `ok`, `altered`, `not-found`, in that order | Pending | — |
 | S32 | Member 3 | Download the bundle and run `python tools/verify_bundle.py`; then change one character and run it again | `OK: N records verified`, then `ALTERED` naming the record | Pending | — |
 | S33 | Member 3 | Delete the newest audit record in a database copy and open the Blockchain page | A red count mismatch, for example "Database 49, Chain 50" | Pending | — |
+
+## Member 3 scenarios (Taskbook 3)
+
+| # | Owner | What you do | Expected result | Result |
+|---|---|---|---|---|
+| S31 | Member 3 | Look up a real record hash, an altered one and a random one | ok, altered, not-found, in that order | <Pass/Fail, 12 Dec 2026> |
+| S32 | Member 3 | Download the bundle and run `python tools/verify_bundle.py`; change one character and run it again | `OK: N records verified`, then `ALTERED` naming the record | <Pass/Fail, 12 Dec 2026> |
+| S33 | Member 3 | Delete the newest audit record in a database copy and open the Blockchain page | A red count mismatch, for example "Database 49, Chain 50" | <Pass/Fail, 12 Dec 2026> |

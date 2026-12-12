@@ -35,3 +35,21 @@ Precision = findings that match the key / all findings. Recall = key rows found 
 **Outside project (itsdangerous, 15 Python files).** 67 scanner findings: 2 in the library source (bandit: a SHA-1 use and a try/except/pass) and 65 in its tests (56 mypy strictness warnings from the project's own config and 9 bandit notices, mostly hardcoded test passwords). The AI review added 16 findings (13 in the source, 3 in the tests). The project has no answer key, so nothing is scored. Finding: scanning a tests folder produces noise.
 
 **Limitations.** The key was written by the team, the samples are small, and planted bugs overstate real-world accuracy. AI results come from a single run. Timings depend on the machine and, for pip-audit, on the network.
+
+## Tamper evaluation (Member 3)
+
+Measured with `eval/run_tamper_eval.py` on a temporary database of 20 records and 10 changes: 4 edited fields, 3 deleted records (2 from the middle, 1 newest) and 3 swapped orders. Result: `eval/tamper_results.csv`. Three checks were compared. **Hash links** is the `/audit/verify` logic. **Count check** compares the database count with the chain count (G9). **Bundle** is `tools/verify_bundle.py` (G8), run on a bundle exported after the change and on a clean bundle edited after export.
+
+| Change type | Cases | Hash links | Count check | Bundle (from changed database) | Bundle (edited after export) |
+|---|---|---|---|---|---|
+| Edited field | 4 | 4 | 0 | 4 | 4 |
+| Deleted middle record | 2 | 0 | 2 | 2 | 2 |
+| Deleted newest record | 1 | 0 | 1 | 1 | 1 |
+| Swapped order | 3 | 3 | 0 | 3 | 3 |
+| **Total** | **10** | **7** | **3** | **10** | **10** |
+
+An untouched set of 20 records raised 0 false alarms in all four checks.
+
+**Hash links.** They caught every edit and every swap but none of the 3 deletions: the check examines records that exist, and a missing row is not examined. **Count check.** It caught exactly the 3 deletions and nothing else, so the two checks cover different attacks. **Bundle.** It caught all 10 because it also requires ids 1, 2, 3 without a gap, the right count and final hash, and compares the number of hashes the chain held at export with the number of stored records.
+
+**Limitations.** 10 cases is a small sample, and the checks and the changes were written by the same person. The bundle's `prev_hash` links are built at export time from the current database, so a database changed consistently before export is caught only through the id gap and the chain count. A bundle in which every field, hash and link is rewritten consistently would pass the script, because there is no signature yet (a shared-secret signature, F8, would not be a public-key signature either). The test chain lives in memory and is rebuilt from the database after a restart.

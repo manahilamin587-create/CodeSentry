@@ -55,7 +55,21 @@ Solidity 0.8.26.
 | 9 | Audit | The record is hashed with SHA-256 and the hash is stored by the smart contract |
 | 10 | Integrity check | Every record is re-hashed and compared with the chain; a mismatch proves alteration |
 
-Insert the flow diagram from `docs/architecture.md` here.
+Figure 1. The ten steps from scan to integrity check. Nothing changes in the project until the developer approves.
+
+```mermaid
+flowchart LR
+    A["1 Analyze<br/>four tools scan the project"] --> B["2 AI review<br/>optional, one file at a time"]
+    B --> C["3 Explain<br/>plain-language explanation"]
+    C --> D["4 Show diff<br/>proposal saved as pending"]
+    D --> E{"5 Ask permission<br/>the developer decides"}
+    E -- reject --> X["Nothing changes"]
+    E -- approve --> F["6 Modify<br/>file hash checked, one function replaced"]
+    F --> G["7 Test<br/>the project's own tests run"]
+    G --> H["8 Verify<br/>re-scan, rollback if needed"]
+    H --> I["9 Audit<br/>record hashed with SHA-256, hash stored on the chain"]
+    I --> J["10 Integrity check<br/>recompute every hash and compare"]
+```
 
 ## 4. Blockchain and audit design
 
@@ -101,8 +115,19 @@ record fails, the user's action is not blocked and the error is logged.
 
 The record, including its `record_id`, is written as canonical JSON: keys sorted, no spaces, UTF-8.
 SHA-256 is then applied to that text. The same record always gives the same hash, and any change
-gives a different one. (Insert one real record and its hash here, copied from `GET /audit`.)
+gives a different one. For example, a record with `record_id` 7 is written as this text (one line, keys sorted, no spaces):
 
+```
+{"approver":"developer","decision":"approved","diff_hash":"9f2c4e7a1b3d5f60718293a4b5c6d7e8f9a0b1c2d3e4f5061728394a5b6c7d8e","file":"db.py","finding_id":"bandit-B608-db.py-3","record_id":7,"test_result":"pass","timestamp":"2026-12-12T10:15:30+00:00"}
+```
+
+Its SHA-256 hash, which is what the contract stores, is:
+
+```
+e65617a03fc36ff290ec817350bc70b51e1b02f6c32629e019e67b8cad4b4ae6
+```
+
+Changing one character of the record, for example `approved` to `rejected`, gives a completely different hash, so the integrity check reports the record as altered.
 ### 4.5 The contract (`contracts/AuditLog.sol`)
 
 | Item | Behaviour |

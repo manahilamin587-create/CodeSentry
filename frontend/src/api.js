@@ -35,3 +35,5 @@ export const tamperRecord = (id) =>
   api(`/audit/demo/tamper/${id}`, { method: "POST" });
 export const setChain = (on) =>
   api(`/audit/demo/chain/${on ? "on" : "off"}`, { method: "POST" });
+export const lookupAudit = (hash) =>
+  api(`/audit/lookup/${encodeURIComponent(hash.trim())}`);

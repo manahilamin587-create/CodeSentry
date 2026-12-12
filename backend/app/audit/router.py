@@ -1,13 +1,17 @@
 from fastapi import APIRouter, HTTPException
 
 from app.audit import chain, service, store
-from app.audit.record import AuditEntry, AuditRecord, VerifyReport
+from app.audit.record import AuditEntry, AuditRecord, LookupResult, VerifyReport
 
 store.init_audit_table()
 service.resync_after_restart()
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
+@router.get("/lookup/{record_hash}", response_model=LookupResult)
+def lookup_record(record_hash: str):
+    """G7: anyone holding a record hash (full or first 12 characters) can check it."""
+    return service.lookup(record_hash)
 
 @router.post("", response_model=AuditEntry, status_code=201)
 def create_audit_record(rec: AuditRecord):

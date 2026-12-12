@@ -128,3 +128,17 @@ def tamper_record(record_id: int) -> bool:
             (json.dumps(fields, sort_keys=True), record_id),
         )
         return True
+
+
+
+def find_by_hash(prefix: str) -> dict | None:
+    """G7: find a record by its full stored hash or by its first 12+ characters."""
+    prefix = prefix.strip().lower()
+    if len(prefix) < 12 or any(c not in "0123456789abcdef" for c in prefix):
+        return None
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT * FROM audit_records WHERE record_hash LIKE ? ORDER BY id LIMIT 1",
+            (prefix + "%",),
+        ).fetchone()
+        return _entry(row) if row else None

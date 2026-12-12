@@ -51,3 +51,24 @@ class VerifyReport(BaseModel):
     count_match: bool | None = None
     status: str = ""  # ok, mismatch, count-mismatch, chain_unreachable
     message: str = ""
+
+
+
+class LookupResult(BaseModel):
+    """G7: what the public verify page may see. Hashes and facts only - never code or a diff."""
+
+    status: Literal["ok", "altered", "not-found"]
+    message: str = ""
+    record_id: int | None = None
+    record_hash: str | None = None  # the hash that was stored when the record was made
+    recomputed_hash: str | None = None  # the hash of the record as it is stored now
+    diff_hash: str | None = None
+    finding_id: str | None = None
+    file: str | None = None
+    decision: str | None = None
+    test_result: str | None = None
+    approver: str | None = None
+    timestamp: str | None = None
+    chain_status: str | None = None
+    chain_hash: str | None = None  # hash read from the chain (None if unreachable or absent)
+    signature_check: str | None = None  # filled in when F8 (signatures) exists

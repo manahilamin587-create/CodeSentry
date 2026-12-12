@@ -1,6 +1,6 @@
 from app.audit import chain, store
 from app.audit.chain import ChainError
-from app.audit.record import AuditRecord, VerifyItem, VerifyReport
+from app.audit.record import AuditRecord, LookupResult, VerifyItem, VerifyReport
 
 
 def flush_pending() -> None:
@@ -111,4 +111,31 @@ def verify_all() -> VerifyReport:
         mismatches=bad, results=items,
         database_count=counts["database_count"], chain_count=counts["chain_count"],
         count_match=counts["match"], status=status, message=message,
+    )
+
+
+
+def lookup(record_hash: str) -> LookupResult:
+    """G7: look a record up by its hash (full, or the first 12 characters)."""
+    entry = store.find_by_hash(record_hash)
+    if entry is None:
+        return LookupResult(
+            status="not-found", message="No record with this hash exists in this system.",
+        )
+    rid = entry["record_id"]
+    recomputed = store.recompute_hash(rid)
+    try:
+        chain_hash = chain.read_hash(rid)
+    except ChainError:
+        chain_hash = None
+    ok = recomputed == entry["record_hash"]
+    return LookupResult(
+        status="ok" if ok else "altered",
+        message=("The record exists and its hash recomputes correctly." if ok else
+                 "The record exists, but its stored content no longer matches its hash."),
+        record_id=rid, record_hash=entry["record_hash"], recomputed_hash=recomputed,
+        diff_hash=entry["diff_hash"], finding_id=entry["finding_id"], file=entry["file"],
+        decision=entry["decision"], test_result=entry["test_result"],
+        approver=entry["approver"], timestamp=entry["timestamp"],
+        chain_status=entry["chain_status"], chain_hash=chain_hash,
     )

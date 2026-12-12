@@ -7,6 +7,7 @@ import AuditPage from "./pages/AuditPage";
 import IntegrityPage from "./pages/IntegrityPage";
 import MetricsPage from "./pages/MetricsPage";   
 import BlockchainPage from "./pages/BlockchainPage";
+import VerifyPage from "./pages/VerifyPage";
 
 const TABS = [
   { id: "scan", label: "Scan & Fix" },
@@ -14,13 +15,15 @@ const TABS = [
   { id: "audit", label: "Audit trail" },
   { id: "integrity", label: "Integrity" },
   { id: "blockchain", label: "Blockchain" },
+  { id: "verify", label: "Verify proof" },
   { id: "metrics", label: "Metrics" },
 ];
 
 export default function App() {
   const session = useScanSession(); // lives here so tabs keep their state
-  const [tab, setTab] = useState("scan");
-
+ const [tab, setTab] = useState(
+  new URLSearchParams(window.location.search).get("verify") ? "verify" : "scan"
+);
   return (
     <div className="app">
             <div className="header">
@@ -80,6 +83,7 @@ export default function App() {
       {tab === "audit" && <AuditPage />}
       {tab === "integrity" && <IntegrityPage />}
       {tab === "blockchain" && <BlockchainPage />}
+      {tab === "verify" && <VerifyPage />}
       {tab === "metrics" && <MetricsPage />} 
     </div>
   );

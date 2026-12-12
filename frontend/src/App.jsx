@@ -80,7 +80,7 @@ export default function App() {
         <ScanPage session={session} />
       </div>
       {tab === "findings" && <FindingsPage session={session} />}
-      {tab === "audit" && <AuditPage />}
+      {tab === "audit" && <AuditPage session={session} />}
       {tab === "integrity" && <IntegrityPage />}
       {tab === "blockchain" && <BlockchainPage />}
       {tab === "verify" && <VerifyPage />}

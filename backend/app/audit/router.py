@@ -53,7 +53,20 @@ def demo_tamper(record_id: int):
         raise HTTPException(status_code=404, detail="Record not found")
     return {"record_id": record_id, "message": "Record altered (demo)."}
 
+@router.post("/demo/delete/{record_id}")
+def demo_delete(record_id: int):
+    """DEMO ONLY: removes a stored record so the hash link breaks."""
+    if not store.delete_record(record_id):
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"record_id": record_id, "message": "Record deleted (demo)."}
 
+
+@router.post("/demo/forge/{record_id}")
+def demo_forge(record_id: int):
+    """DEMO ONLY: edits a record and recomputes its hash, without the signing key."""
+    if not store.forge_record(record_id):
+        raise HTTPException(status_code=404, detail="Record not found")
+    return {"record_id": record_id, "message": "Record forged (demo): hash recomputed, signature not."}
 @router.post("/demo/chain/{state}")
 def demo_chain(state: str):
     """DEMO ONLY: /audit/demo/chain/off simulates a stopped chain, /on restores it."""

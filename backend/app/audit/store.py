@@ -4,11 +4,13 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app.audit import signing
 from app.audit.hashing import hash_record, hashable
 from app.audit.record import AuditRecord
 
 # backend/codesentry.db (same file as db.py, separate table)
 DB_PATH = Path(__file__).resolve().parents[2] / "codesentry.db"
+GENESIS_HASH = "0" * 64  # prev_hash of the first linked record
 
 
 @contextmanager
@@ -44,12 +46,20 @@ def init_audit_table() -> None:
             """
         )
 
+          
+        # F7/F8: add the new columns to an existing database (old rows keep NULL = "old record")
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(audit_records)")}
+        for col in ("prev_hash", "signature"):
+            if col not in cols:
+                conn.execute(f"ALTER TABLE audit_records ADD COLUMN {col} TEXT")
 
 def _entry(row: sqlite3.Row) -> dict:
     return {
         "record_id": row["id"],
         **json.loads(row["record_json"]),
-        "record_hash": row["record_hash"],
+                "record_hash": row["record_hash"],
+        "prev_hash": row["prev_hash"],
+        "signature": row["signature"],
         "chain_tx": row["chain_tx"],
         "chain_status": row["chain_status"],
         "created_at": row["created_at"],
@@ -58,19 +68,24 @@ def _entry(row: sqlite3.Row) -> dict:
 
 def add_record(rec: AuditRecord) -> dict:
     with _db() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # two records at once cannot take the same previous hash
+        last = conn.execute(
+            "SELECT record_hash FROM audit_records ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        prev_hash = last["record_hash"] if last and last["record_hash"] else GENESIS_HASH
         cur = conn.execute(
-            "INSERT INTO audit_records (record_json, record_hash, chain_status, created_at) "
-            "VALUES (?, '', 'pending', ?)",
-            (json.dumps(rec.model_dump(), sort_keys=True), _now()),
+            "INSERT INTO audit_records (record_json, record_hash, prev_hash, chain_status, created_at) "
+            "VALUES (?, '', ?, 'pending', ?)",
+            (json.dumps(rec.model_dump(), sort_keys=True), prev_hash, _now()),
         )
         rid = cur.lastrowid
+        record_hash = hash_record(hashable(rid, rec))  # unchanged: the hash does not include prev_hash
         conn.execute(
-            "UPDATE audit_records SET record_hash = ? WHERE id = ?",
-            (hash_record(hashable(rid, rec)), rid),
+            "UPDATE audit_records SET record_hash = ?, signature = ? WHERE id = ?",
+            (record_hash, signing.sign(record_hash, prev_hash), rid),
         )
         row = conn.execute("SELECT * FROM audit_records WHERE id = ?", (rid,)).fetchone()
         return _entry(row)
-
 
 def list_records() -> list[dict]:
     with _db() as conn:
@@ -142,3 +157,21 @@ def find_by_hash(prefix: str) -> dict | None:
             (prefix + "%",),
         ).fetchone()
         return _entry(row) if row else None
+
+
+
+def delete_record(record_id: int) -> bool:
+    """DEMO ONLY: cut a record out of the database."""
+    with _db() as conn:
+        cur = conn.execute("DELETE FROM audit_records WHERE id = ?", (record_id,))
+        return cur.rowcount > 0
+
+
+def forge_record(record_id: int) -> bool:
+    """DEMO ONLY: an attacker edits a record AND recomputes its hash, but has no signing key."""
+    if not tamper_record(record_id):
+        return False
+    forged = recompute_hash(record_id)
+    with _db() as conn:
+        conn.execute("UPDATE audit_records SET record_hash = ? WHERE id = ?", (forged, record_id))
+    return True

@@ -28,6 +28,8 @@ class AuditEntry(AuditRecord):
 
     record_id: int
     record_hash: str
+    prev_hash: str | None = None  # hash of the record before this one (None = old record)
+    signature: str | None = None  # HMAC of the record hash and prev_hash (None = old record)
     chain_tx: str | None = None
     chain_status: str = "pending"  # pending, stored, or failed
     created_at: str
@@ -35,12 +37,16 @@ class AuditEntry(AuditRecord):
 
 class VerifyItem(BaseModel):
     record_id: int
-    status: Literal["ok", "mismatch", "pending", "chain_unreachable"]
+    status: Literal[
+        "ok", "mismatch", "broken-link", "bad-signature", "pending", "chain_unreachable"
+    ]
     reason: str = ""
+    signature: Literal["valid", "invalid", "unsigned"] = "unsigned"
+    link: Literal["ok", "broken", "legacy"] = "legacy"
 
 
 class VerifyReport(BaseModel):
-    ok: bool  # True when no record is altered
+    ok: bool  # True when no record is alteredNone
     chain_reachable: bool
     checked: int
     mismatches: list[int]

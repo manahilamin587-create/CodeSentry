@@ -18,6 +18,17 @@ All earlier scenarios (S1 to S24 from Taskbooks 1 and 2) must still pass.
 
 | # | Owner | What you do | Expected result | Result |
 |---|---|---|---|---|
-| S31 | Member 3 | Look up a real record hash, an altered one and a random one | ok, altered, not-found, in that order | <Pass/Fail, 12 Dec 2026> |
-| S32 | Member 3 | Download the bundle and run `python tools/verify_bundle.py`; change one character and run it again | `OK: N records verified`, then `ALTERED` naming the record | <Pass/Fail, 12 Dec 2026> |
-| S33 | Member 3 | Delete the newest audit record in a database copy and open the Blockchain page | A red count mismatch, for example "Database 49, Chain 50" | <Pass/Fail, 12 Dec 2026> |
+| S31 | Member 3 | Look up a real record hash, an altered one and a random one | ok, altered, not-found, in that order | Pass (test_lookup.py), 12 Dec 2026 |
+| S32 | Member 3 | Download the bundle and run `python tools/verify_bundle.py`; change one character and run it again | `OK: N records verified`, then `ALTERED` naming the record | Pass (test_bundle.py), 12 Dec 2026 |
+| S33 | Member 3 | Delete the newest audit record in a database copy and open the Blockchain page | A red count mismatch, for example "Database 49, Chain 50" | Pass (test_count_check.py), 12 Dec 2026 |
+| S34 | Member 3 | Delete a middle audit record, then verify | `broken-link`, the record after the gap named, message says which record is missing | Pass (test_hash_link.py), 12 Dec 2026 |
+| S35 | Member 3 | Forge a record (edit it and recompute its hash), then verify | `bad-signature`, the record named | Pass (test_hash_link.py), 12 Dec 2026 |
+| S36 | Member 3 | Verify a database that has records from before the upgrade | Old records ok and "old record" for signature; new records link to the last old one | Pass (test_hash_link.py), 12 Dec 2026 |
+| S37 | Member 3 | Open the report for a sample project | Grade, OWASP table, fixes and audit line; no code or key 
+| Row	      |  Replace the placeholder with
+S31	          |   Pass (test_lookup.py), 12 Dec 2026
+S32	          |   Pass (test_bundle.py), 12 Dec 2026
+S33           |   Pass (test_count_check.py), 12 Dec 2026
+S34, S35, S36 |   Pass (test_hash_link.py), 12 Dec 2026
+S37	          |   Pass (test_report.py and checked by hand), 12 Dec 2026 
+

@@ -1,12 +1,23 @@
-from fastapi import APIRouter, HTTPException
+import json
 
-from app.audit import chain, service, store
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import Response
+
+from app.audit import chain, export, service, store
 from app.audit.record import AuditEntry, AuditRecord, LookupResult, VerifyReport
 
 store.init_audit_table()
 service.resync_after_restart()
 
 router = APIRouter(prefix="/audit", tags=["audit"])
+@router.get("/export")
+def export_bundle():
+    """G8: download every record with its hashes so it can be re-checked offline."""
+    body = json.dumps(export.build_bundle(), indent=2, ensure_ascii=False)
+    return Response(
+        content=body, media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="codesentry_audit_bundle.json"'},
+    )
 
 @router.get("/lookup/{record_hash}", response_model=LookupResult)
 def lookup_record(record_hash: str):

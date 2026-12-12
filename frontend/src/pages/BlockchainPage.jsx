@@ -1,9 +1,9 @@
 import CountCheck from "../components/CountCheck";
+import DownloadBundle from "../components/DownloadBundle";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import "./BlockchainPage.css";
 
-<CountCheck />
 const COLORS = { ok: "#00e5a0", bad: "#ff5d6c", wait: "#f5b942", blue: "#38bdf8", grey: "#8a94a6" };
 const DECISION_COLOR = { approved: COLORS.ok, rejected: COLORS.bad, "rolled-back": COLORS.wait };
 const TEST_COLOR = { pass: COLORS.ok, fail: COLORS.bad, error: COLORS.bad, "no-tests": COLORS.wait, "not-run": COLORS.grey };
@@ -113,14 +113,20 @@ export default function BlockchainPage() {
         <div className="bc-step"><b>3. Chain</b>AuditLog contract stores the hash</div>
         <div className="bc-step"><b>4. Verify</b>Recompute and compare</div>
       </div>
+       <CountCheck />
+      <DownloadBundle />
 
       {error && <div className="error">{error}</div>}
 
       <div className="bc-toolbar">
         <button className="btn primary" onClick={load} disabled={busy}>{busy ? "Checking…" : "Refresh and verify"}</button>
-        {report && (
+         {report && (
           <span className={`bc-pill ${report.ok ? "ok" : "bad"}`}>
-            {report.ok ? "All records match the chain" : `ALTERED: record ${report.mismatches.join(", ")}`}
+            {report.ok
+              ? "All records match the chain"
+              : report.mismatches.length > 0
+                ? `ALTERED: record ${report.mismatches.join(", ")}`
+                : report.message || "Count mismatch"}
           </span>
         )}
         {report && <span className={`bc-pill ${report.chain_reachable ? "ok" : "wait"}`}>{report.chain_reachable ? "Chain reachable" : "Chain not reachable"}</span>}

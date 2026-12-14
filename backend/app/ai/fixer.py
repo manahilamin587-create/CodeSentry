@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from app.ai.client import ask_llm
 from app.ai.context import get_code_block, read_source
 from app.ai.guardrails import check_fix
+from app.ai.redact import redact_lines
 from app.models.finding import Finding
 
 SYSTEM_PROMPT = """You are a careful secure-code engineer. You receive one finding from a code scanner and the block of source code it points to.
@@ -39,6 +40,7 @@ class Proposal(BaseModel):
     fixed_block: str
     diff: str
     file_sha256: str  # lets us detect that the file changed before we apply
+    secrets_hidden: int = 0
 
 
 def _parse_reply(text: str) -> tuple[str, str | None]:
@@ -61,6 +63,9 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
     start, end = get_code_block(source, finding.line)
     original_block = "\n".join(lines[start - 1 : end])
 
+    safe_lines, hidden = redact_lines(original_block.splitlines())
+    safe_block = "\n".join(safe_lines)
+
     user = (
         f"Tool: {finding.tool}\n"
         f"Rule: {finding.rule_id}\n"
@@ -69,7 +74,7 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
         f"File: {finding.file}\n"
         f"The block below is lines {start}-{end} of the file. "
         f"The flagged line is number {finding.line - start + 1} inside the block.\n\n"
-        f"```python\n{original_block}\n```"
+        f"```python\n{safe_block}\n```"
     )
 
     raw = ask_llm(SYSTEM_PROMPT, user, max_tokens=2000)
@@ -79,6 +84,10 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
         raise FixError(note)
     if fixed_block is None:
         raise FixError("The AI did not return code. Try again.")
+    if hidden and "[REDACTED]" in fixed_block:
+        raise FixError(
+            "This function contains a secret. Move the secret to an environment variable by hand."
+        )
     if fixed_block.strip() == original_block.strip():
         raise FixError("The AI proposed no change.")
 
@@ -115,4 +124,5 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
         fixed_block=fixed_block,
         diff=diff,
         file_sha256=hashlib.sha256(source.encode("utf-8")).hexdigest(),
+        secrets_hidden=hidden,
     )

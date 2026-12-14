@@ -4,6 +4,7 @@ from pathlib import Path
 
 from app.ai.client import ask_llm
 from app.ai.context import read_source
+from app.ai.redact import redact_lines
 from app.models.finding import Category, Finding, Severity
 
 MAX_CHARS = 12000  # keeps one request inside the free token limit
@@ -68,7 +69,8 @@ def review_file(root: Path, rel_file: str, known: list[Finding]) -> list[Finding
         "\n".join(f"- line {f.line}: {f.rule_id} {f.message}" for f in known_here)
         or "- none"
     )
-    numbered = "\n".join(f"{i}: {text}" for i, text in enumerate(lines, 1))
+    safe_lines, _hidden = redact_lines(lines)
+    numbered = "\n".join(f"{i}: {text}" for i, text in enumerate(safe_lines, 1))
     user = (
         f"File: {rel_file}\n\n"
         f"Already reported by scanners (do not repeat):\n{known_text}\n\n"

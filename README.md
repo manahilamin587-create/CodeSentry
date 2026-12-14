@@ -1,23 +1,23 @@
 # CodeSentry
 
-**AI finds. The developer approves. Tests verify. Blockchain records.**
+**AI finds. The developer approves. CodeSentry guards the AI. Tests verify. Blockchain records. And anyone can check the proof.**
 
-CodeSentry is a web app that checks any Python project on your computer for bugs and security problems, explains each problem in plain language, proposes a fix as a before-and-after diff, and changes nothing until you approve. After approval it applies the fix, runs the project's own tests, and writes a tamper-proof record of the decision to a local blockchain ledger.
+CodeSentry is a web app that checks Python projects (plus secrets across common text/config files) for bugs and security problems, tags findings with OWASP Top 10 & CWE badges, computes an A–F security score and trend, highlights the top 5 "Fix first" findings, explains each problem in plain language, redacts secrets before AI calls, blocks unsafe AI fixes with guardrails, and changes nothing until you approve. After approval it applies the fix atomically, runs the project's tests, issues a printable Fix certificate (hashes only), and writes a hash-linked, HMAC-signed record to a local blockchain ledger that anyone can verify online or offline.
 
 ![Scan and Fix page](docs/screenshots/scan.png)
 
 ## How it works
 
-1. **Analyze.** Pick the folder of a Python project and click Scan. The parser lists files, imports and requirements. Bandit, Ruff, mypy and pip-audit run, and every result becomes one common finding.
-2. **AI review.** Optionally, the AI reads one file at a time and adds problems the tools missed.
+1. **Analyze.** Pick a project folder and click Scan. Bandit, Ruff, mypy, pip-audit, and the secrets scanner (`.py`, `.js`, `.jsx`, `.ts`, `.html`, `.css`, `.json`, `.yml`, `.yaml`, `.txt`, `.cfg`, `.ini`, `.env`) run concurrently, tag OWASP/CWE badges, score the project A–F, rank the top 5 "Fix first" items, and record the score trend.
+2. **AI review.** Optionally, the AI reads one Python file at a time (with prompt-injection markers and redacted secrets) and adds problems the tools missed.
 3. **Explain.** Open a finding. The AI explains what it is, why it matters and whether it may be a false positive.
-4. **Show diff.** The AI rewrites only the function containing the problem. The diff is shown in red and green. Nothing has changed yet.
+4. **Guard & show diff.** Secrets are masked as `[REDACTED]` before AI calls; fix guardrails block dangerous changes; a Fix risk badge (Low/Medium/High) and red/green diff are shown. Nothing changes yet.
 5. **Ask permission.** You approve or reject. Reject changes nothing.
-6. **Modify.** On approve, the file hash is checked first (a changed file means the proposal is stale and is refused). Then only that function is replaced, and the original is saved for rollback.
-7. **Test.** The project's own tests run. The result is shown as it is: pass, fail, or no tests found.
-8. **Verify.** The scanners run again on the changed file. If tests fail, you can roll back in one click.
-9. **Audit.** A record of the finding, diff hash, test result, decision and time is hashed with SHA-256, and the hash is stored by a smart contract on a local blockchain.
-10. **Integrity check.** At any time the app recomputes each record's hash and compares it with the chain. A mismatch proves a record was altered.
+6. **Modify.** On approve, the file hash is checked first (stale proposals are refused), then only that function is replaced atomically and the original is saved for rollback.
+7. **Test & certify.** The project's own tests run. Passing fixes can open a printable Fix certificate (`GET /proposals/{id}/certificate`) containing hashes, counts, and a `?verify=` link (no source code).
+8. **Verify.** The scanners re-run on the changed file, and rollback is one click.
+9. **Audit.** A hash-linked (`prev_hash`), HMAC-SHA256-signed record of the finding, diff hash, test result, decision, and time is stored in SQLite and on the local `AuditLog` smart contract.
+10. **Verify proof online or offline.** Check chain links, signatures, and database-vs-chain counts on **Integrity** / **Blockchain**, look up any hash on **Verify proof** (no login), or download the JSON proof bundle and run `python tools/verify_bundle.py <bundle.json>` on any computer.
 
 ## Requirements
 
@@ -64,6 +64,8 @@ Open `backend\.env` in an editor and fill in the values:
 | `LLM_MODEL` | The model name to use (see the model list in the Groq console) |
 | `CHAIN_URL` | Optional. A separate persistent chain; leave empty for the built-in test chain |
 | `CONTRACT_ADDRESS` | Optional. Only needed with `CHAIN_URL` |
+| `CODESENTRY_SIGNING_KEY` | Optional. Shared HMAC-SHA256 secret for signing audit records (auto-generated into `backend/.audit_signing_key` if omitted) |
+| `CODESENTRY_DEMO_MODE` | Optional (`true` by default). Set to `false` to disable `/audit/demo/*` endpoints |
 
 Never commit `.env`, an API key or `codesentry.db`. If a key is ever pasted in chat or committed, delete it in the Groq console and create a new one.
 
@@ -143,6 +145,7 @@ CodeSentry/
   contracts/        Solidity audit contract
   samples/          Sample projects with planted bugs and an answer key
   eval/             Evaluation runner, labelling script and result CSVs
+  tools/            Standalone offline proof bundle verifier (verify_bundle.py)
   docs/             Architecture, API, metrics, user guide, demo script
 ```
 

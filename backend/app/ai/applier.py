@@ -1,5 +1,7 @@
 import ast
 import hashlib
+import os
+import tempfile
 from pathlib import Path
 
 from app.ai.context import read_source
@@ -8,6 +10,26 @@ from app.ai.fixer import Proposal
 
 class ApplyError(Exception):
     pass
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    """Write text to a sibling temporary file and atomically replace the target."""
+    tmp_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            delete=False,
+            newline="",
+        ) as fh:
+            tmp_path = fh.name
+            fh.write(text)
+        os.replace(tmp_path, path)
+        tmp_path = None
+    finally:
+        if tmp_path is not None and os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
 
 def apply_proposal(proposal: Proposal, root: Path) -> str:
@@ -40,7 +62,7 @@ def apply_proposal(proposal: Proposal, root: Path) -> str:
     except SyntaxError as e:
         raise ApplyError(f"The fix is not valid Python (line {e.lineno}). Nothing was changed.")
 
-    path.write_text(new_text, encoding="utf-8")
+    _atomic_write_text(path, new_text)
     return source
 
 def _fixed_text(source: str, proposal: Proposal) -> str:
@@ -72,4 +94,4 @@ def rollback_proposal(proposal: Proposal, root: Path, original_source: str) -> N
             "so your later edits are not lost."
         )
 
-    path.write_text(original_source, encoding="utf-8")
+    _atomic_write_text(path, original_source)

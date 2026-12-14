@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.ai.client import ask_llm
 from app.ai.context import get_code_block, read_source
+from app.ai.guardrails import check_fix
 from app.models.finding import Finding
 
 SYSTEM_PROMPT = """You are a careful secure-code engineer. You receive one finding from a code scanner and the block of source code it points to.
@@ -89,6 +90,10 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
         raise FixError(
             f"The proposed fix is not valid Python (line {e.lineno}: {e.msg}), so it was rejected."
         )
+
+    reasons = check_fix(original_block, fixed_block)
+    if reasons:
+        raise FixError("Blocked: " + "; ".join(reasons))
 
     diff = "\n".join(
         difflib.unified_diff(

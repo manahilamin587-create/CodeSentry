@@ -575,3 +575,14 @@ select, input { padding: 9px 12px; border-radius: 8px; }
   color: #4cc9a6;
   font-size: 0.9em;
 }
+
+.risk {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid;
+  font-size: 0.9em;
+}
+.risk-low { color: #4cc9a6; border-color: #4cc9a6; }
+.risk-medium { color: #f5b942; border-color: #f5b942; }
+.risk-high { color: #ff6b6d; border-color: #ff6b6d; }

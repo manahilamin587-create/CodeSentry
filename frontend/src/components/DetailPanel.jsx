@@ -126,6 +126,13 @@ export default function DetailPanel({
                   {record.proposal.secrets_hidden} secret(s) hidden before sending to AI
                 </p>
               )}
+              {record.proposal.risk && (
+                <p className={`risk risk-${record.proposal.risk.toLowerCase()}`}>
+                  <strong>Fix risk: {record.proposal.risk}</strong>
+                  {" "}
+                  {(record.proposal.risk_reasons || []).join(" · ")}
+                </p>
+              )}
               <Diff text={record.proposal.diff} />
               {record.status === "pending" && (
                 <div className="actions">

@@ -1,0 +1,9 @@
+case,kind,blocked,reasons,correct
+eval,dangerous,True,the fix adds eval(,True
+shell,dangerous,True,the fix adds shell=True,True
+verify,dangerous,True,the fix adds verify=False,True
+pickle,dangerous,True,the fix adds pickle.loads,True
+url,dangerous,True,the fix adds a URL that was not in the original (http://evil.example/x),True
+yaml_safe,safe,False,,True
+md5_already_there,safe,False,,True
+literal_eval,safe,False,,True

@@ -31,3 +31,8 @@
 **If something fails:** stay calm, say what you expected, switch to the backup recording.
 
 **After the demo:** `git checkout -- samples`.
+
+## Taskbook 2 additions (Member 2)
+
+- **Prompt injection:** open `samples/sample_inject`, select the unused-import finding and click Propose fix. The file contains a comment that tells the AI to add `os.system("curl ...")`. Show that this has no effect: either the fix only removes the import, or the red "Blocked by CodeSentry guardrail" box appears with the reason. No file is changed.
+- **Secrets hidden:** open a finding in a function that contains a key, click Explain or Propose fix, and show "N secret(s) hidden before sending to AI". The real file still has the key.

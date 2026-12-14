@@ -52,3 +52,12 @@ An untouched set of 20 records raised 0 false alarms in all four checks.
 **Hash links.** They caught every edit, every swap and both deletions from the middle: the record after the gap no longer follows its predecessor, and its signature covers that link. They missed deleting the newest record, because no later record points to it. **Count check.** It caught exactly the 3 deletions and nothing else, so the two checks cover different attacks. **Bundle.** It caught all 10 because it also requires ids 1, 2, 3 without a gap, the right count and final hash, and compares the number of hashes the chain held at export with the number of stored records.
 
 **Limitations.** 10 cases is a small sample, and the checks and the changes were written by the same person. The bundle's `prev_hash` links are built at export time from the current database, so a database changed consistently before export is caught only through the id gap and the chain count. A bundle in which every field, hash and link is rewritten consistently would pass the script, because the record signature (F8) is a shared secret, not a public-key signature, so anyone holding the key could forge a record
+
+## Fix guardrails and secret redaction
+
+**Fix guardrails and secret redaction (Member 2)**
+
+- Guardrail evaluation (`eval/guardrail_eval.py`, `eval/guardrail_results.csv`): dangerous blocked: 5 of 5, safe wrongly blocked: 0 of 3. Only 8 hand-made cases, so this shows the rules work as designed, not how well they work on real fixes.
+- Fix evaluation re-run with the guardrail, redaction and hardened prompts (`eval/fix_results_security.csv`, model openai/gpt-oss-120b): 26 of 30 findings got a proposal, and 26 of 26 proposals passed their tests with 0 regressions (the earlier run was 30 of 30 proposed). One of the 30 rows is `sample_inject`, which is a demo sample and not a real finding; without it 25 of 29 were proposed and 25 of 25 passed.
+- The 4 findings that no longer got a proposal: one is a function that holds the secret itself (correct refusal); two are import findings whose surrounding lines contain a hardcoded password, so the model had to repeat `[REDACTED]` and the fix was refused (over-cautious, a cost of the redaction rule); one was blocked because the model replaced `os.system` with `subprocess` (a false positive of the "adds subprocess" rule).
+- Average proposal time in this run was 6.0 s (the earlier run measured 1.3 s); we did not investigate the cause, and API load varies between runs.

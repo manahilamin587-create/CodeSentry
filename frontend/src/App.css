@@ -564,3 +564,14 @@ select, input { padding: 9px 12px; border-radius: 8px; }
   color: var(--muted);
   margin-bottom: 4px;
 }
+.card.blocked {
+  border: 1px solid #ff4d4f;
+  background: rgba(255, 77, 79, 0.12);
+}
+.card.blocked h3 {
+  color: #ff6b6d;
+}
+.secrets-note {
+  color: #4cc9a6;
+  font-size: 0.9em;
+}

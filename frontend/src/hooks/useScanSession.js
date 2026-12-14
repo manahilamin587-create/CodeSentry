@@ -31,6 +31,7 @@ export default function useScanSession() {
   const [reviewNotes, setReviewNotes] = useState([]);
   const [reviewSummary, setReviewSummary] = useState(null);
   const [error, setError] = useState("");
+  const [blocked, setBlocked] = useState("");
   const [recent, setRecent] = useState(loadRecent);
   const [scoreInfo, setScoreInfo] = useState(null);
   const [initialScore, setInitialScore] = useState(null);
@@ -54,6 +55,7 @@ export default function useScanSession() {
     setExplanation(null);
     setRecord(null);
     setDecision(null);
+    setBlocked("");
     setError("");
   }
 
@@ -186,12 +188,22 @@ export default function useScanSession() {
   const proposeFix = () =>
     run("propose", async () => {
       setDecision(null);
-      setRecord(
-        await api("/propose-fix", {
-          method: "POST",
-          body: JSON.stringify({ project_path: scannedPath, finding: selected }),
-        })
-      );
+      setBlocked("");
+      try {
+        setRecord(
+          await api("/propose-fix", {
+            method: "POST",
+            body: JSON.stringify({ project_path: scannedPath, finding: selected }),
+          })
+        );
+      } catch (e) {
+        if (e.message.startsWith("Blocked:")) {
+          setRecord(null);
+          setBlocked(e.message.replace(/^Blocked:\s*/, ""));
+        } else {
+          throw e;
+        }
+      }
     });
 
   const decide = (kind) =>
@@ -221,6 +233,7 @@ export default function useScanSession() {
     reviewNotes,
     reviewSummary,
     error,
+    blocked,
     recent,
     scoreInfo,
     initialScore,

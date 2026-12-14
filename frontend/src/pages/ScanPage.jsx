@@ -233,6 +233,7 @@ export default function ScanPage({ session: s }) {
           explanation={s.explanation}
           record={s.record}
           decision={s.decision}
+          blocked={s.blocked}
           onExplain={s.explain}
           onPropose={s.proposeFix}
           onDecide={s.decide}

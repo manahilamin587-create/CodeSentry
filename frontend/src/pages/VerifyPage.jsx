@@ -52,16 +52,16 @@ export default function VerifyPage() {
   }, [initialHash]);
 
   const look = {
-    ok: { colour: "#1b7a3a", bg: "#e7f6ec", icon: "✓", title: "Verified" },
-    altered: { colour: "#b3261e", bg: "#fdecea", icon: "✗", title: "Altered" },
-    "not-found": { colour: "#555", bg: "#f2f2f2", icon: "?", title: "Not found" },
+    ok: { colour: "#4ade80", bg: "rgba(34, 197, 94, 0.09)", border: "rgba(34, 197, 94, 0.42)", icon: "✓", title: "Verified" },
+    altered: { colour: "#ff8592", bg: "rgba(255, 93, 108, 0.10)", border: "rgba(255, 93, 108, 0.45)", icon: "✗", title: "Altered" },
+    "not-found": { colour: "#cbd5e1", bg: "rgba(148, 163, 184, 0.08)", border: "rgba(148, 163, 184, 0.32)", icon: "?", title: "Not found" },
   };
   const s = result ? look[result.status] || look["not-found"] : null;
 
   return (
-    <div className="panel" style={{ maxWidth: 760, margin: "0 auto" }}>
+    <div className="panel" style={{ maxWidth: 820, margin: "0 auto" }}>
       <h2 style={{ marginTop: 0 }}>Verify a proof</h2>
-      <p style={{ opacity: 0.8 }}>
+      <p className="empty" style={{ marginBottom: 16 }}>
         Paste a record hash (the full hash, or its first 12 characters). This page shows
         hashes, the decision and the test result only. It never shows code.
       </p>
@@ -71,14 +71,14 @@ export default function VerifyPage() {
           e.preventDefault();
           check(hash);
         }}
-        style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+        style={{ display: "flex", gap: 10, flexWrap: "wrap" }}
       >
         <input
           value={hash}
           onChange={(e) => setHash(e.target.value)}
           placeholder="Record hash, e.g. 3fa9c1d2b4e6…"
           aria-label="Record hash"
-          style={{ flex: "1 1 320px", padding: 10, fontFamily: "monospace" }}
+          style={{ flex: "1 1 320px", padding: "11px 14px", fontFamily: "var(--mono)" }}
         />
         <button type="submit" className="btn primary" disabled={busy || !hash.trim()}>
           {busy ? "Checking…" : "Verify"}
@@ -86,21 +86,21 @@ export default function VerifyPage() {
       </form>
 
       {err && (
-        <div role="alert" style={card("#b3261e", "#fdecea")}>{err}</div>
+        <div role="alert" style={card("#ff8592", "rgba(255, 93, 108, 0.10)", "rgba(255, 93, 108, 0.45)")}>{err}</div>
       )}
 
       {result && s && (
-        <div style={card(s.colour, s.bg)} role="status">
-          <div style={{ fontSize: 26, fontWeight: 700 }}>
+        <div style={card(s.colour, s.bg, s.border)} role="status">
+          <div style={{ fontSize: 24, fontWeight: 700, marginBottom: 4 }}>
             {s.icon} {s.title}
             {result.status === "altered" && result.record_id != null
               ? ` – record #${result.record_id}`
               : ""}
           </div>
-          <div style={{ marginBottom: 8 }}>{result.message}</div>
+          <div style={{ marginBottom: 14, color: "var(--text)" }}>{result.message}</div>
 
           {result.status !== "not-found" && (
-            <table style={{ borderCollapse: "collapse", width: "100%", color: "inherit" }}>
+            <table style={{ borderCollapse: "collapse", width: "100%", color: "var(--text)" }}>
               <tbody>
                 {row("Record", `#${result.record_id}`)}
                 {row("Decision", result.decision)}
@@ -126,13 +126,15 @@ export default function VerifyPage() {
 
 const row = (label, value, mono = false) => (
   <tr>
-    <td style={{ padding: "4px 8px 4px 0", opacity: 0.75, whiteSpace: "nowrap", verticalAlign: "top" }}>
+    <td style={{ padding: "7px 14px 7px 0", color: "var(--muted)", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap", verticalAlign: "top", fontSize: "0.86rem" }}>
       {label}
     </td>
     <td
       style={{
-        padding: "4px 0",
-        fontFamily: mono ? "monospace" : "inherit",
+        padding: "7px 0",
+        borderBottom: "1px solid var(--border)",
+        fontFamily: mono ? "var(--mono)" : "inherit",
+        fontSize: mono ? "0.84rem" : "0.9rem",
         wordBreak: "break-all",
       }}
     >
@@ -141,11 +143,12 @@ const row = (label, value, mono = false) => (
   </tr>
 );
 
-const card = (colour, bg) => ({
-  border: `2px solid ${colour}`,
+const card = (colour, bg, border = colour) => ({
+  border: `1px solid ${border}`,
+  borderLeft: `4px solid ${colour}`,
   background: bg,
   color: colour,
-  borderRadius: 10,
-  padding: "14px 18px",
-  margin: "16px 0",
+  borderRadius: 12,
+  padding: "18px 20px",
+  margin: "18px 0 4px",
 });

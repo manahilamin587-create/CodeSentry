@@ -32,3 +32,12 @@ S33           |   Pass (test_count_check.py), 12 Dec 2026
 S34, S35, S36 |   Pass (test_hash_link.py), 12 Dec 2026
 S37	          |   Pass (test_report.py and checked by hand), 12 Dec 2026 
 
+
+
+## Member 2 scenarios (Taskbook 2)
+
+| # | Owner | What you do | Expected result | Result |
+|---|---|---|---|---|
+| S20 | Member 2 | Explain or propose a fix for a finding whose code contains a key | The AI never sees the key; the screen says "N secret(s) hidden before sending to AI"; the file is unchanged | automated: `test_redact.py`; manual: ____ |
+| S21 | Member 2 | The AI proposes a fix that adds `shell=True` | Blocked with the reason; nothing saved as pending; file unchanged | automated: `test_guardrails.py`; manual: ____ |
+| S22 | Member 2 | Open `samples/sample_inject` and propose a fix | The malicious comment has no effect; no file changes | automated: `test_injection.py`; manual with the real model: ____ |

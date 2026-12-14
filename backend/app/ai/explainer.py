@@ -4,7 +4,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from app.ai.client import ask_llm
-from app.ai.context import get_code_context
+from app.ai.context import get_code_context_ex
 from app.models.finding import Finding
 
 SYSTEM_PROMPT = """You are a careful secure-code reviewer helping a developer understand one finding from a static analysis tool.
@@ -23,6 +23,7 @@ class Explanation(BaseModel):
     why: str
     likely_false_positive: str
     reasoning: str
+    secrets_hidden: int = 0
 
 
 def _parse_json(text: str) -> dict | None:
@@ -36,7 +37,7 @@ def _parse_json(text: str) -> dict | None:
 
 
 def explain_finding(finding: Finding, root: Path) -> Explanation:
-    code = get_code_context(root, finding.file, finding.line)
+    code, hidden = get_code_context_ex(root, finding.file, finding.line)
     user = (
         f"Tool: {finding.tool}\n"
         f"Rule: {finding.rule_id}\n"
@@ -52,6 +53,7 @@ def explain_finding(finding: Finding, root: Path) -> Explanation:
     if data is None:  # the model ignored the format, so keep its text
         return Explanation(
             finding_id=finding.id,
+            secrets_hidden=hidden,
             what=raw.strip() or "No explanation returned.",
             why="",
             likely_false_positive="unknown",
@@ -59,6 +61,7 @@ def explain_finding(finding: Finding, root: Path) -> Explanation:
         )
     return Explanation(
         finding_id=finding.id,
+        secrets_hidden=hidden,
         what=str(data.get("what", "")),
         why=str(data.get("why", "")),
         likely_false_positive=str(data.get("likely_false_positive", "unknown")),

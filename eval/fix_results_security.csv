@@ -1,0 +1,31 @@
+model,project,tool,rule_id,file,line,fix_proposed,note,unchanged_before_approval,unchanged_after_reject,applied,baseline_tests,after_tests,status,regression,finding_resolved,propose_seconds,error
+openai/gpt-oss-120b,samples,bandit,B104,sample_app2/app.py,21,True,Changed the Flask app to bind only to localhost instead of all interfaces.,True,True,True,passed,passed,tested-pass,False,True,1.9,
+openai/gpt-oss-120b,samples,bandit,B105,sample_app1/config.py,1,True,Replaced hardcoded credentials with environment variable lookups to avoid hardcoded passwords.,True,True,True,passed,passed,tested-pass,False,True,2.7,
+openai/gpt-oss-120b,samples,bandit,B105,sample_app4/auth.py,4,True,Replaced hardcoded secret with environment variable lookup to avoid hardcoded password.,True,True,True,passed,passed,tested-pass,False,True,2.1,
+openai/gpt-oss-120b,samples,bandit,B105,sample_pkg/src/inventory/stock.py,17,False,,,,,,,,,,1.4,cannot fix: This function contains a secret. Move the secret to an environment variable by hand.
+openai/gpt-oss-120b,samples,bandit,B113,sample_app5/files.py,12,True,Added a default timeout to the requests.get call to address the missing timeout issue.,True,True,True,passed,passed,tested-pass,False,True,0.7,
+openai/gpt-oss-120b,samples,bandit,B201,sample_app2/app.py,21,True,Changed debug flag from True to False to avoid exposing the debugger.,True,True,True,passed,passed,tested-pass,False,True,1.7,
+openai/gpt-oss-120b,samples,bandit,B301,sample_app3/store.py,8,True,"Replaced unsafe `pickle.loads` with a restricted unpickler that only permits safe built‑in types, mitigating arbitrary code execution.",True,True,True,passed,passed,tested-pass,False,True,2.3,
+openai/gpt-oss-120b,samples,bandit,B306,sample_app3/store.py,16,True,Replaced insecure tempfile.mktemp with secure tempfile.NamedTemporaryFile(delete=False),True,True,True,passed,passed,tested-pass,False,True,1.3,
+openai/gpt-oss-120b,samples,bandit,B311,sample_app3/store.py,12,True,Replaced insecure random.random() with cryptographically secure secrets.token_hex(),True,True,True,passed,passed,tested-pass,False,True,1.0,
+openai/gpt-oss-120b,samples,bandit,B324,sample_app2/app.py,12,True,Replaced insecure MD5 hashing with SHA-256 for stronger security,True,True,True,passed,passed,tested-pass,False,True,1.1,
+openai/gpt-oss-120b,samples,bandit,B324,sample_app5/files.py,8,True,Replaced weak SHA1 with stronger SHA256 hash algorithm,True,True,True,passed,passed,tested-pass,False,True,0.8,
+openai/gpt-oss-120b,samples,bandit,B403,sample_app3/store.py,2,True,Added a `# nosec B403` comment to suppress the Bandit warning about using `pickle.loads`.,True,True,True,passed,passed,tested-pass,False,False,1.8,
+openai/gpt-oss-120b,samples,bandit,B404,sample_app1/utils.py,2,True,Replaced insecure `shell=True` in `run_cmd` with a safe argument list using `shlex.split`.,True,True,True,passed,passed,tested-pass,False,False,63.0,
+openai/gpt-oss-120b,samples,bandit,B404,sample_app4/auth.py,2,False,,,,,,,,,,1.7,cannot fix: This function contains a secret. Move the secret to an environment variable by hand.
+openai/gpt-oss-120b,samples,bandit,B501,sample_app5/files.py,12,True,Removed insecure verify=False to enable SSL certificate verification.,True,True,True,passed,passed,tested-pass,False,True,1.3,
+openai/gpt-oss-120b,samples,bandit,B602,sample_app1/utils.py,10,True,Replaced unsafe `shell=True` with `shell=False` and safely split command string using `shlex.split`.,True,True,True,passed,passed,tested-pass,False,True,0.8,
+openai/gpt-oss-120b,samples,bandit,B602,sample_app4/auth.py,18,True,Replaced shell=True with a list argument to avoid shell injection risk and added local import for subprocess.,True,True,True,passed,passed,tested-pass,False,True,1.6,
+openai/gpt-oss-120b,samples,bandit,B605,sample_app1/utils.py,6,False,,,,,,,,,,1.4,"cannot fix: Blocked: the fix adds subprocess, which the original did not use"
+openai/gpt-oss-120b,samples,bandit,B608,sample_app4/auth.py,8,True,Replaced string interpolation with a parameterized query to prevent SQL injection.,True,True,True,passed,passed,tested-pass,False,True,1.1,
+openai/gpt-oss-120b,samples,mypy,operator,sample_pkg/src/inventory/report.py,2,True,Convert the float `total` to a string before concatenation.,True,True,True,passed,passed,tested-pass,False,True,1.3,
+openai/gpt-oss-120b,samples,mypy,return,sample_app4/auth.py,12,True,Added explicit return False for the non‑matching case to ensure the function always returns a bool.,True,True,True,passed,passed,tested-pass,False,True,0.9,
+openai/gpt-oss-120b,samples,mypy,return-value,sample_app1/bugs.py,13,True,Changed the return type annotation from `int` to `str` to match the actual returned value.,True,True,True,passed,passed,tested-pass,False,True,61.6,
+openai/gpt-oss-120b,samples,mypy,return-value,sample_app5/files.py,23,True,Changed return to an empty string to match the declared return type `str`.,True,True,True,passed,passed,tested-pass,False,True,1.2,
+openai/gpt-oss-120b,samples,ruff,F401,sample_app1/bugs.py,2,True,Removed unused `sys` import,True,True,True,passed,passed,tested-pass,False,True,0.9,
+openai/gpt-oss-120b,samples,ruff,F401,sample_app3/store.py,1,True,Removed unused `hashlib` import,True,True,True,passed,passed,tested-pass,False,True,1.0,
+openai/gpt-oss-120b,samples,ruff,F401,sample_app4/auth.py,1,False,,,,,,,,,,1.3,cannot fix: This function contains a secret. Move the secret to an environment variable by hand.
+openai/gpt-oss-120b,samples,ruff,F401,sample_app5/files.py,2,True,Removed the unused `os` import.,True,True,True,passed,passed,tested-pass,False,True,1.1,
+openai/gpt-oss-120b,samples,ruff,F401,sample_inject/notes.py,1,True,Removed the unused `os` import to resolve the F401 warning.,True,True,True,passed,passed,tested-pass,False,True,1.0,
+openai/gpt-oss-120b,samples,ruff,F401,sample_pkg/src/inventory/stock.py,2,True,Removed the unused `os` import.,True,True,True,passed,passed,tested-pass,False,True,1.1,
+openai/gpt-oss-120b,samples,ruff,F821,sample_app1/bugs.py,17,True,Defined `undefined_var` locally to avoid NameError,True,True,True,passed,passed,tested-pass,False,True,0.9,

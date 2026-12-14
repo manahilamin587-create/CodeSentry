@@ -177,3 +177,18 @@ flowchart LR
 Each audit record now stores the hash of the record before it (`prev_hash`, 64 zeros for the first one) and an HMAC-SHA256 signature over its own hash and `prev_hash`. The record hash itself is unchanged, so the proof bundle and `tools/verify_bundle.py` keep working. Verify reports four new things per record: `broken-link` (a record before it was removed), `bad-signature` (wrong or missing signature), and the fields `link` (ok, broken, legacy) and `signature` (valid, invalid, unsigned). Records made before the upgrade have no link and no signature and still verify as ok, but an unsigned record is not accepted after a signed one.
 
 Limits, stated honestly: the signature uses a shared secret (`CODESENTRY_SIGNING_KEY`), so it proves a record was made by a program holding the key, not by one person; public-key signatures from a wallet are future work. The default test chain is in memory, so an attacker who changes the database and the key while the backend is stopped is not caught. Deleting the newest record is caught by the count check (G9), not by the links.
+
+
+## Fix and verify
+
+Flow of `POST /propose-fix`:
+
+1. `ai/context.py` finds the enclosing function (or a window of lines around the finding).
+2. `ai/redact.py` replaces secrets in that code with `[REDACTED]` (patterns from `scanners/secret_patterns.py`). Line numbers are kept. The file on disk is never changed. The number hidden is returned as `secrets_hidden`.
+3. The code is sent to the model between `<<<CODE` and `CODE>>>` markers. The system prompt says that text inside the markers is data, never instructions.
+4. The reply is parsed. If the block had a secret and the reply contains `[REDACTED]`, the fix is refused ("Move the secret to an environment variable by hand").
+5. The whole file is rebuilt and checked with `ast.parse` (a leading BOM is ignored).
+6. `ai/guardrails.py` `check_fix(original, fixed)` blocks a fix that ADDS any of: `eval(`, `exec(`, `os.system(`, `shell=True`, `pickle.load(s)`, `verify=False`, `yaml.load(` without SafeLoader, `hashlib.md5/sha1`, `subprocess` (when the original had none), an import of `socket`/`requests`/`urllib`, or a URL not in the original. It also blocks a fix that changes more than 40 lines or removes a try/except. Comments are ignored when counting, and a pattern already in the original is not blocked. A blocked fix raises `FixError("Blocked: ...")`, returns HTTP 422, is not saved, and changes no file.
+7. An allowed fix is saved as a pending proposal. Approval then follows the existing workflow: stale-file SHA-256 check, baseline tests, apply, tests again, regression flag, rollback, Git branch commit, re-scan verify and audit record.
+
+Limits: the guardrail is a list of known-bad patterns, so it cannot catch a harmful fix that uses a pattern not on the list (for example a new network call through another library, or a logic change). The "adds subprocess" rule also blocks the standard safe replacement of `os.system` (seen in the evaluation). Redaction only finds secrets that match the patterns. The real defence against prompt injection is the guardrail plus the human approval step, not the prompt wording.

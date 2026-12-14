@@ -26,6 +26,7 @@ export default function DetailPanel({
   explanation,
   record,
   decision,
+  blocked,
   onExplain,
   onPropose,
   onDecide,
@@ -79,6 +80,18 @@ export default function DetailPanel({
             </button>
           </div>
 
+          {blocked && (
+            <div className="card blocked" role="alert">
+              <h3>Blocked by CodeSentry guardrail</h3>
+              <p>The AI proposed a fix that was rejected. Nothing was saved and no file was changed.</p>
+              <ul>
+                {blocked.split("; ").map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {explanation && (
             <div className="card">
               <h3>Explanation</h3>
@@ -94,6 +107,11 @@ export default function DetailPanel({
               <p>
                 <strong>Evidence:</strong> {explanation.reasoning}
               </p>
+              {explanation.secrets_hidden > 0 && (
+                <p className="secrets-note">
+                  {explanation.secrets_hidden} secret(s) hidden before sending to AI
+                </p>
+              )}
             </div>
           )}
 
@@ -103,6 +121,11 @@ export default function DetailPanel({
                 Proposed fix <span className={`status ${record.status}`}>{record.status}</span>
               </h3>
               <p>{record.proposal.note}</p>
+              {record.proposal.secrets_hidden > 0 && (
+                <p className="secrets-note">
+                  {record.proposal.secrets_hidden} secret(s) hidden before sending to AI
+                </p>
+              )}
               <Diff text={record.proposal.diff} />
               {record.status === "pending" && (
                 <div className="actions">

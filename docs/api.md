@@ -225,3 +225,9 @@ Demo only. Edits a record and recomputes its hash without the signing key, so ve
 
 ## GET /report?project_path=...&download=true
 Scans the project and returns one printable HTML page: security grade, findings by OWASP category, the most serious findings, fix statuses and the audit summary. Counts, ids and statuses only; no code, diff, secret or key. `download=true` sends it as `codesentry_security_report.html`.
+
+
+### Member 2 additions (Taskbook 3)
+
+- `POST /propose-fix` and `GET /proposals/{id}`: the `proposal` object now also has `risk` ("Low", "Medium" or "High"), `risk_reasons` (list of short sentences) and, from Taskbook 2, `secrets_hidden` (number).
+- `GET /proposals/{id}/certificate`: returns the fix certificate as an HTML page. Returns 409 "A certificate is issued only after the tests pass." when the status is not `tested-pass`.

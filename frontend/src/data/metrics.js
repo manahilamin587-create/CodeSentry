@@ -22,9 +22,54 @@ export const EIGHT = [
   { name: "Bug precision and recall", owner: "Member 1", result: "100.0% / 85.7% (scanners); 66.7% / 100.0% (+ AI)" },
   { name: "Security precision and recall", owner: "Member 1", result: "86.4% / 85.0% (scanners); 84.6% / 100.0% (+ AI)" },
   { name: "False-positive rate", owner: "Member 1", result: "8.8% (scanners); 23.4% (+ AI)" },
-  { name: "Fixes passing tests", owner: "Member 2", result: null },
-  { name: "Regression rate", owner: "Member 2", result: null },
+  {
+    name: "Fixes passing tests",
+    owner: "Member 2",
+    result: "gpt-oss-120b: 30/30 (100.0%); with guardrails: 26/26 (100.0%, 26/30 proposed); qwen3.8-27b: 26/28 (92.9%)",
+  },
+  {
+    name: "Regression rate",
+    owner: "Member 2",
+    result: "gpt-oss-120b: 0/30 (0.0%); with guardrails: 0/26 (0.0%); qwen3.8-27b: 2/28 (7.1%)",
+  },
   { name: "Analysis time", owner: "Member 1", result: "see chart below (scanners only, average of 3 runs)" },
-  { name: "Approval-policy compliance", owner: "Member 2", result: null },
+  {
+    name: "Approval-policy compliance",
+    owner: "Member 2",
+    result: "100.0% (30/30 gpt-oss-120b; 28/28 qwen3.8-27b; 26/26 with guardrails)",
+  },
   { name: "Audit-record integrity", owner: "Member 3", result: "5 of 5 tampered records detected; 0 false alarms on 15 untouched" },
+];
+
+export const SECURITY_PROOF_METRICS = [
+  {
+    name: "Security recall with secrets scanner",
+    owner: "Member 1",
+    result: "90.0% (18/20) on original 7 samples (up from 85.0%); 91.3% (21/23) across all 8 samples",
+  },
+  {
+    name: "Secrets in non-Python text files",
+    owner: "Member 1",
+    result: "6 of 6 detected (.js, .html, .json, .env, .yml); 0 keys visible in output (small test)",
+  },
+  {
+    name: "Fix guardrails",
+    owner: "Member 2",
+    result: "5 of 5 dangerous blocked; 0 of 3 safe wrongly blocked (8 cases)",
+  },
+  {
+    name: "Fix evaluation with guardrails & redaction",
+    owner: "Member 2",
+    result: "26 of 30 proposed; 26 of 26 passed tests (100.0%); 0 regressions",
+  },
+  {
+    name: "Tamper & chain checks",
+    owner: "Member 3",
+    result: "Hash links 9/10; Count check 3/10 (all 3 deletions); Offline bundle 10/10; 0 false alarms on 20 untouched",
+  },
+  {
+    name: "Automated test suite",
+    owner: "Team",
+    result: "172 tests passing",
+  },
 ];

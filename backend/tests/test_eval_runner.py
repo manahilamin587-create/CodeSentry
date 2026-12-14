@@ -62,6 +62,13 @@ def test_outside_project_is_accepted_when_given_explicitly(tmp_path):
     assert run_eval.check_allowed(tmp_path, outside=[tmp_path]) == tmp_path.resolve()
 
 
+def test_default_pick_projects_excludes_sample_inject():
+    default_names = [p.name for p in run_eval.pick_projects(None, [])]
+    assert "sample_inject" not in default_names
+    explicit_names = [p.name for p in run_eval.pick_projects(["sample_inject"], [])]
+    assert explicit_names == ["sample_inject"]
+
+
 def test_pipeline_row_runs_every_step_without_an_ai_key(tmp_path, monkeypatch):
     """propose -> approve -> test -> rollback, with the AI call replaced by a fixed fix."""
     import hashlib

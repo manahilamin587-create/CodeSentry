@@ -58,9 +58,13 @@ export default function App() {
           <i>→</i>
           <span>Developer approves</span>
           <i>→</i>
+          <span>CodeSentry guards</span>
+          <i>→</i>
           <span>Tests verify</span>
           <i>→</i>
           <span>Blockchain records</span>
+          <i>→</i>
+          <span>Anyone verifies</span>
         </div>
       </div>
 

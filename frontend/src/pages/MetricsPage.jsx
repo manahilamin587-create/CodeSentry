@@ -1,4 +1,4 @@
-import { ACCURACY, TIMES, EIGHT } from "../data/metrics";
+import { ACCURACY, TIMES, EIGHT, SECURITY_PROOF_METRICS } from "../data/metrics";
 
 function Bar({ value, max = 100, kind }) {
   const pct = Math.min(100, (value / max) * 100);
@@ -22,6 +22,22 @@ export default function MetricsPage() {
         </thead>
         <tbody>
           {EIGHT.map((m) => (
+            <tr key={m.name}>
+              <td>{m.name}</td>
+              <td>{m.owner}</td>
+              <td className={m.result ? "" : "status-wait"}>{m.result ?? "not measured yet"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h3>Security &amp; proof upgrades (Taskbooks 2 &amp; 3)</h3>
+      <table className="audit-table metrics-table">
+        <thead>
+          <tr><th>Metric</th><th>Owner</th><th>Result</th></tr>
+        </thead>
+        <tbody>
+          {SECURITY_PROOF_METRICS.map((m) => (
             <tr key={m.name}>
               <td>{m.name}</td>
               <td>{m.owner}</td>

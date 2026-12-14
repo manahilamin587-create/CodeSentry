@@ -4,10 +4,19 @@ import { api } from "../api";
 const LABEL = {
   ok: "OK",
   mismatch: "ALTERED",
+  "broken-link": "BROKEN LINK",
+  "bad-signature": "BAD SIGNATURE",
   pending: "Waiting for chain",
   chain_unreachable: "Chain not reachable",
 };
-const CLASS = { ok: "status-ok", mismatch: "status-bad", pending: "status-wait", chain_unreachable: "status-wait" };
+const CLASS = {
+  ok: "status-ok",
+  mismatch: "status-bad",
+  "broken-link": "status-bad",
+  "bad-signature": "status-bad",
+  pending: "status-wait",
+  chain_unreachable: "status-wait",
+};
 
 export default function IntegrityPage() {
   const [report, setReport] = useState(null);
@@ -51,7 +60,7 @@ export default function IntegrityPage() {
           <div className={report.ok ? "success" : "error"}>
             {report.ok
               ? `All ${report.checked} records match the chain.`
-              : `ALTERED record(s): ${report.mismatches.join(", ")}`}
+              : report.message || `ALTERED record(s): ${report.mismatches.join(", ")}`}
           </div>
           <table className="audit-table">
             <thead><tr><th>#</th><th>Status</th><th>Reason</th></tr></thead>
@@ -59,7 +68,7 @@ export default function IntegrityPage() {
               {report.results.map((r) => (
                 <tr key={r.record_id}>
                   <td>{r.record_id}</td>
-                  <td className={CLASS[r.status]}>{LABEL[r.status]}</td>
+                  <td className={CLASS[r.status] || "status-bad"}>{LABEL[r.status] || r.status}</td>
                   <td>{r.reason}</td>
                 </tr>
               ))}

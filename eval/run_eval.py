@@ -154,7 +154,10 @@ def pick_projects(names: list[str] | None, outside: list[Path]) -> list[Path]:
     else:
         found = sorted(
             d for d in SAMPLES.iterdir()
-            if d.is_dir() and not d.name.startswith(".") and any(d.rglob("*.py"))
+            if d.is_dir()
+            and not d.name.startswith(".")
+            and d.name != "sample_inject"
+            and any(d.rglob("*.py"))
         )
     return [check_allowed(p, outside) for p in found] + [check_allowed(o, outside) for o in outside]
 

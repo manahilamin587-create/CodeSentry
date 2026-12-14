@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { reportUrl } from "../api";
 import FindingsPanel from "../components/FindingsPanel";
 import DetailPanel from "../components/DetailPanel";
 import FolderBrowser from "../components/FolderBrowser";
@@ -185,6 +186,16 @@ export default function ScanPage({ session: s }) {
               </div>
             )}
             <ScoreTrend history={s.history} />
+            {s.scannedPath && (
+              <div className="actions">
+                <button className="btn" onClick={() => window.open(reportUrl(s.scannedPath), "_blank")}>
+                  View report
+                </button>
+                <button className="btn" onClick={() => window.open(reportUrl(s.scannedPath, true), "_blank")}>
+                  Download report
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

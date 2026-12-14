@@ -45,7 +45,7 @@ export default function VerifyPage() {
   const s = result ? look[result.status] || look["not-found"] : null;
 
   return (
-    <div style={{ maxWidth: 760, margin: "0 auto", padding: "16px" }}>
+    <div className="panel" style={{ maxWidth: 760, margin: "0 auto" }}>
       <h2 style={{ marginTop: 0 }}>Verify a proof</h2>
       <p style={{ opacity: 0.8 }}>
         Paste a record hash (the full hash, or its first 12 characters). This page shows
@@ -66,7 +66,7 @@ export default function VerifyPage() {
           aria-label="Record hash"
           style={{ flex: "1 1 320px", padding: 10, fontFamily: "monospace" }}
         />
-        <button type="submit" disabled={busy || !hash.trim()}>
+        <button type="submit" className="btn primary" disabled={busy || !hash.trim()}>
           {busy ? "Checking…" : "Verify"}
         </button>
       </form>

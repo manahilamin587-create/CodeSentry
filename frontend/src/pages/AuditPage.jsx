@@ -18,10 +18,6 @@ const CLASS = {
   "broken-link": "status-bad",
   "bad-signature": "status-bad",
 };
-const fmtTime = (ts) => {
-  const d = new Date(ts);
-  return isNaN(d) ? ts : d.toLocaleString();
-};
 export default function AuditPage({ session }) {
   const [records, setRecords] = useState([]);
   const [checks, setChecks] = useState({}); // record_id -> status from /audit/verify

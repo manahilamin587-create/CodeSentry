@@ -153,6 +153,18 @@ export default function DetailPanel({
                 </div>
               )}
               {decision && <p>{decision.message}</p>}
+              {record.status === "tested-pass" && (
+                <p>
+                  <a
+                    className="btn"
+                    href={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}/proposals/${record.id}/certificate`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Fix certificate
+                  </a>
+                </p>
+              )}
               {record.status !== "pending" && record.status !== "rejected" && (
   <FixPanel
     key={record.id}

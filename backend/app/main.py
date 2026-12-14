@@ -11,12 +11,14 @@ import hashlib
 import os
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.ai.applier import ApplyError, apply_proposal, rollback_proposal
 from app.ai.explainer import Explanation, explain_finding
 from app.ai.fixer import FixError, Proposal, propose_fix
+from app.certificate import build_certificate
 from app.gitops import GitError, commit_fix
 from app.ai.reviewer import ReviewError, review_file
 from app.verify import VerifyResult, verify_fix
@@ -400,6 +402,23 @@ def verify(proposal_id: int):
         )
     finding = Finding.model_validate_json(row["finding_json"])
     return verify_fix(Path(row["project_path"]), finding, proposal, SCANNERS)
+
+@app.get("/proposals/{proposal_id}/certificate", response_class=HTMLResponse)
+def certificate(proposal_id: int):
+    row, proposal = _load(proposal_id)
+    if row["status"] != "tested-pass":
+        raise HTTPException(
+            status_code=409, detail="A certificate is issued only after the tests pass."
+        )
+    finding = Finding.model_validate_json(row["finding_json"])
+    try:
+        verify_result = verify_fix(
+            Path(row["project_path"]), finding, proposal, SCANNERS
+        ).model_dump()
+    except Exception:
+        verify_result = None
+    return HTMLResponse(build_certificate(row, proposal, finding, verify_result))
+
 
 class ReviewRequest(BaseModel):
     project_path: str

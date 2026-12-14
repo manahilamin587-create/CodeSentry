@@ -126,6 +126,13 @@ export default function DetailPanel({
                   {record.proposal.secrets_hidden} secret(s) hidden before sending to AI
                 </p>
               )}
+              {record.proposal.risk && (
+                <p className={`risk risk-${record.proposal.risk.toLowerCase()}`}>
+                  <strong>Fix risk: {record.proposal.risk}</strong>
+                  {" "}
+                  {(record.proposal.risk_reasons || []).join(" · ")}
+                </p>
+              )}
               <Diff text={record.proposal.diff} />
               {record.status === "pending" && (
                 <div className="actions">
@@ -146,6 +153,18 @@ export default function DetailPanel({
                 </div>
               )}
               {decision && <p>{decision.message}</p>}
+              {record.status === "tested-pass" && (
+                <p>
+                  <a
+                    className="btn"
+                    href={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}/proposals/${record.id}/certificate`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Fix certificate
+                  </a>
+                </p>
+              )}
               {record.status !== "pending" && record.status !== "rejected" && (
   <FixPanel
     key={record.id}

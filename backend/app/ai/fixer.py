@@ -10,6 +10,7 @@ from app.ai.client import ask_llm
 from app.ai.context import get_code_block, read_source
 from app.ai.guardrails import check_fix
 from app.ai.redact import redact_lines
+from app.ai.risk import assess
 from app.models.finding import Finding
 
 SYSTEM_PROMPT = """You are a careful secure-code engineer. You receive one finding from a code scanner and the block of source code it points to.
@@ -41,6 +42,8 @@ class Proposal(BaseModel):
     diff: str
     file_sha256: str  # lets us detect that the file changed before we apply
     secrets_hidden: int = 0
+    risk: str = ""
+    risk_reasons: list[str] = []
 
 
 def _parse_reply(text: str) -> tuple[str, str | None]:
@@ -114,6 +117,8 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
         )
     )
 
+    risk, risk_reasons = assess(finding, original_block, fixed_block, root)
+
     return Proposal(
         finding_id=finding.id,
         file=finding.file,
@@ -125,4 +130,6 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
         diff=diff,
         file_sha256=hashlib.sha256(source.encode("utf-8")).hexdigest(),
         secrets_hidden=hidden,
+        risk=risk,
+        risk_reasons=risk_reasons,
     )

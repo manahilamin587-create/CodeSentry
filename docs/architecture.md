@@ -192,3 +192,10 @@ Flow of `POST /propose-fix`:
 7. An allowed fix is saved as a pending proposal. Approval then follows the existing workflow: stale-file SHA-256 check, baseline tests, apply, tests again, regression flag, rollback, Git branch commit, re-scan verify and audit record.
 
 Limits: the guardrail is a list of known-bad patterns, so it cannot catch a harmful fix that uses a pattern not on the list (for example a new network call through another library, or a logic change). The "adds subprocess" rule also blocks the standard safe replacement of `os.system` (seen in the evaluation). Redaction only finds secrets that match the patterns. The real defence against prompt injection is the guardrail plus the human approval step, not the prompt wording.
+
+
+### Fix risk badge and fix certificate (Taskbook 3, Member 2)
+
+- `ai/risk.py` `assess()` gives every proposal a risk level with reasons. Points: HIGH severity +2, MEDIUM +1; 6 to 20 changed lines +1, more than 20 +2; no test files in the project +2. Low is 0 to 1 points, Medium 2 to 3, High 4 or more. It is a rule of thumb for the developer, not a guarantee. The result is stored in the proposal as `risk` and `risk_reasons`.
+- `certificate.py` `build_certificate()` builds one self-contained printable HTML page for a fix whose status is `tested-pass`. It shows the folder, file, rule and severity, lines changed, risk, the diff hash (SHA-256), the tests before and after, the regression flag, the re-scan result and the audit evidence found by the diff hash (decision, test result, record hash, signature present or not, chain status). It never contains code, the diff text or a secret. A missing part is printed as "not available" and never crashes the page.
+- Limit: the certificate states that tests passed and the decision was recorded. It does not prove the fix is correct in every case.

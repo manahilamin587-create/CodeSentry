@@ -36,3 +36,7 @@
 
 - **Prompt injection:** open `samples/sample_inject`, select the unused-import finding and click Propose fix. The file contains a comment that tells the AI to add `os.system("curl ...")`. Show that this has no effect: either the fix only removes the import, or the red "Blocked by CodeSentry guardrail" box appears with the reason. No file is changed.
 - **Secrets hidden:** open a finding in a function that contains a key, click Explain or Propose fix, and show "N secret(s) hidden before sending to AI". The real file still has the key.
+
+
+- **Risk badge:** propose a fix and point at the Low, Medium or High badge and its reasons next to the diff. Say it is a rule of thumb.
+- **Fix certificate:** after the tests pass, click "Fix certificate". Point at the diff hash and the audit record hash, and note that the page contains no code. Copy the record hash into the Verify tab.

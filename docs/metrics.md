@@ -61,3 +61,8 @@ An untouched set of 20 records raised 0 false alarms in all four checks.
 - Fix evaluation re-run with the guardrail, redaction and hardened prompts (`eval/fix_results_security.csv`, model openai/gpt-oss-120b): 26 of 30 findings got a proposal, and 26 of 26 proposals passed their tests with 0 regressions (the earlier run was 30 of 30 proposed). One of the 30 rows is `sample_inject`, which is a demo sample and not a real finding; without it 25 of 29 were proposed and 25 of 25 passed.
 - The 4 findings that no longer got a proposal: one is a function that holds the secret itself (correct refusal); two are import findings whose surrounding lines contain a hardcoded password, so the model had to repeat `[REDACTED]` and the fix was refused (over-cautious, a cost of the redaction rule); one was blocked because the model replaced `os.system` with `subprocess` (a false positive of the "adds subprocess" rule).
 - Average proposal time in this run was 6.0 s (the earlier run measured 1.3 s); we did not investigate the cause, and API load varies between runs.
+
+
+**Fix risk badge (Member 2, Taskbook 3)**
+
+The risk level is calculated by fixed rules and tested with 3 unit cases (`test_risk.py`). We did not measure how well the risk level predicts regressions: the last fix evaluation had 0 regressions in 26 applied fixes, so there is nothing for the badge to predict, and a sample that small could not show it anyway. The AI-written proof test (G6) was not built.

@@ -1,5 +1,5 @@
 import FixPanel from "./FixPanel";
-import { api } from "../api";
+import { api, certificateUrl } from "../api";
 function Diff({ text }) {
   return (
     <pre className="diff">
@@ -157,7 +157,7 @@ export default function DetailPanel({
                 <p>
                   <a
                     className="btn"
-                    href={`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}/proposals/${record.id}/certificate`}
+                    href={certificateUrl(record.id)}
                     target="_blank"
                     rel="noreferrer"
                   >

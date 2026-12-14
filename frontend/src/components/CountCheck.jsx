@@ -16,8 +16,18 @@ export default function CountCheck({ refreshKey = 0 }) {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load, refreshKey]);
+    let cancelled = false;
+    verifyAudit()
+      .then((data) => {
+        if (cancelled) return;
+        setErr("");
+        setRep(data);
+      })
+      .catch((e) => {
+        if (!cancelled) setErr(e.message);
+      });
+    return () => { cancelled = true; };
+  }, [refreshKey]);
 
   if (err) return <div style={box("#b3261e", "#fdecea")}>{err}</div>;
   if (!rep) return <div style={box("#555", "#f2f2f2")}>Checking counts…</div>;

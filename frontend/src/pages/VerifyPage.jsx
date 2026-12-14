@@ -3,8 +3,17 @@ import { lookupAudit } from "../api";
 
 // G7: anyone holding a record hash (for example from a fix certificate) can check it here.
 // Reads ?verify=<hash> from the page address and checks it on load (handoff H5).
+function readInitialVerifyHash() {
+  try {
+    return new URLSearchParams(window.location.search).get("verify") || "";
+  } catch {
+    return "";
+  }
+}
+
 export default function VerifyPage() {
-  const [hash, setHash] = useState("");
+  const [initialHash] = useState(readInitialVerifyHash);
+  const [hash, setHash] = useState(initialHash);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -25,17 +34,22 @@ export default function VerifyPage() {
   }, []);
 
   useEffect(() => {
-    let fromUrl = "";
-    try {
-      fromUrl = new URLSearchParams(window.location.search).get("verify") || "";
-    } catch {
-      fromUrl = "";
-    }
-    if (fromUrl) {
-      setHash(fromUrl);
-      check(fromUrl);
-    }
-  }, [check]);
+    const h = initialHash.trim();
+    if (!h) return;
+    let cancelled = false;
+    lookupAudit(h)
+      .then((data) => {
+        if (cancelled) return;
+        setErr("");
+        setResult(data);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setResult(null);
+        setErr(e.message);
+      });
+    return () => { cancelled = true; };
+  }, [initialHash]);
 
   const look = {
     ok: { colour: "#1b7a3a", bg: "#e7f6ec", icon: "✓", title: "Verified" },

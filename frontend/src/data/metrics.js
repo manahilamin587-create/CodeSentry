@@ -70,6 +70,6 @@ export const SECURITY_PROOF_METRICS = [
   {
     name: "Automated test suite",
     owner: "Team",
-    result: "172 tests passing",
+    result: "175 tests passing",
   },
 ];

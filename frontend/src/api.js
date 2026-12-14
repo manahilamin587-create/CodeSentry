@@ -1,4 +1,4 @@
-export const API = "http://127.0.0.1:8000";
+export const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -48,3 +48,4 @@ export const deleteRecord = (id) => api(`/audit/demo/delete/${id}`, { method: "P
 export const forgeRecord = (id) => api(`/audit/demo/forge/${id}`, { method: "POST" });
 export const reportUrl = (path, download = false) =>
   `${API}/report?project_path=${encodeURIComponent(path)}${download ? "&download=true" : ""}`;
+export const certificateUrl = (id) => `${API}/proposals/${id}/certificate`;

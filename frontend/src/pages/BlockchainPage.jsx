@@ -44,20 +44,22 @@ function Bars({ data, colors }) {
 function Donut({ parts }) {
   const total = parts.reduce((s, p) => s + p.value, 0) || 1;
   const R = 38, C = 2 * Math.PI * R;
-  let offset = 0;
+  const segments = parts
+    .filter((p) => p.value > 0)
+    .reduce((acc, p) => {
+      const len = (p.value / total) * C;
+      const prev = acc.length ? acc[acc.length - 1] : null;
+      const offset = prev ? prev.offset + prev.len : 0;
+      return [...acc, { ...p, len, offset }];
+    }, []);
   return (
     <div className="bc-donut">
       <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Records by chain status">
         <circle cx="52" cy="52" r={R} fill="none" stroke="rgba(127,140,160,.2)" strokeWidth="14" />
-        {parts.filter((p) => p.value > 0).map((p) => {
-          const len = (p.value / total) * C;
-          const el = (
-            <circle key={p.label} cx="52" cy="52" r={R} fill="none" stroke={p.color} strokeWidth="14"
-              strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offset} transform="rotate(-90 52 52)" />
-          );
-          offset += len;
-          return el;
-        })}
+        {segments.map((p) => (
+          <circle key={p.label} cx="52" cy="52" r={R} fill="none" stroke={p.color} strokeWidth="14"
+            strokeDasharray={`${p.len} ${C - p.len}`} strokeDashoffset={-p.offset} transform="rotate(-90 52 52)" />
+        ))}
         <text x="52" y="57" textAnchor="middle" fontSize="18" fontWeight="700" fill="currentColor">{total === 1 && !parts.some((p) => p.value) ? 0 : total}</text>
       </svg>
       <div className="bc-legend">
@@ -88,7 +90,20 @@ export default function BlockchainPage() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([api("/audit"), api("/audit/verify")])
+      .then(([recs, rep]) => {
+        if (cancelled) return;
+        setRecords(recs);
+        setReport(rep);
+        setError("");
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   const status = useMemo(() => {
     const m = {};

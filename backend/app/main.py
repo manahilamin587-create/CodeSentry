@@ -6,6 +6,7 @@ from app.scoring import score
 from app.priority import PriorityItem, rank
 from app.history import HistoryEntry, get_history, record_scan
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import hashlib
 import os
@@ -31,7 +32,6 @@ from app.db import (
     set_test_result,
 )
 from app.models.finding import Finding
-from app.parser.project_parser import ProjectInfo, parse_project
 from app.runner.test_runner import RunResult, run_tests
 from app.scanners import (
     bandit_scanner,
@@ -47,8 +47,7 @@ from app.audit.router import router as audit_router
 from app.audit import service as audit_service
 from app.audit.record import AuditRecord
 from app.report import router as report_router
-...
-init_db()
+
 app.include_router(audit_router)
 app.include_router(report_router)
 app.add_middleware(
@@ -178,16 +177,20 @@ def scan_project(req: ScanRequest):
     findings: list[Finding] = []
     tool_errors: dict[str, str] = {}
     tool_status: dict[str, ToolStatus] = {}
-    for name, scan in SCANNERS.items():
-        try:
-            found = scan(root)
-            findings.extend(found)
-            tool_status[name] = ToolStatus(status="ran", findings=len(found))
-        except ToolSkipped as e:
-            tool_status[name] = ToolStatus(status="skipped", reason=str(e))
-        except Exception as e:  # one broken tool must not stop the others
-            tool_errors[name] = str(e)
-            tool_status[name] = ToolStatus(status="failed", reason=str(e))
+
+    if SCANNERS:
+        with ThreadPoolExecutor(max_workers=len(SCANNERS)) as pool:
+            futures = {name: pool.submit(scan, root) for name, scan in SCANNERS.items()}
+            for name in SCANNERS:
+                try:
+                    found = futures[name].result()
+                    findings.extend(found)
+                    tool_status[name] = ToolStatus(status="ran", findings=len(found))
+                except ToolSkipped as e:
+                    tool_status[name] = ToolStatus(status="skipped", reason=str(e))
+                except Exception as e:  # one broken tool must not stop the others
+                    tool_errors[name] = str(e)
+                    tool_status[name] = ToolStatus(status="failed", reason=str(e))
 
     unique = {f.id: f for f in findings}
     ordered = apply_owasp(dedupe_findings(list(unique.values())))

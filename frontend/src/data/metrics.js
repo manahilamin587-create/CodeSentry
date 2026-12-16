@@ -68,6 +68,11 @@ export const SECURITY_PROOF_METRICS = [
     result: "27 of 30 proposed (up from 26); 25 of 27 passed tests (92.6%); 100% approval compliance",
   },
   {
+    name: "AI model benchmark (evaluated CSV)",
+    owner: "Member 2",
+    result: "openai/gpt-oss-120b: 30 calls, 2.18 s avg latency, 17,911 tokens, 30 proposals, 0 guardrail blocks, 25 tests passed",
+  },
+  {
     name: "Tamper & chain checks",
     owner: "Member 3",
     result: "Hash links 9/10; Count check 3/10 (all 3 deletions); Offline bundle 10/10; 0 false alarms on 20 untouched",

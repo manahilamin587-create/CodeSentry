@@ -88,6 +88,13 @@ Run them: `python -m pytest backend/tests -k audit -v` (all must pass).
 | Backup recording of the whole demo open in another window | [ ] |
 | Rehearsed twice on a fresh clone | [ ] |
 
+
+## Taskbook 4, Member 3 answers
+- Safe GitHub scanning: strict https://github.com/owner/repo only; `--depth 1`; `--` before the URL; `GIT_TERMINAL_PROMPT=0` and a 60 s timeout; isolated `cs_repo_*` folder; no repo scripts run; always deleted in `finally`.
+- SARIF over CSV: SARIF 2.1.0 is the industry standard read by GitHub Code Scanning, VS Code and CI tools. CSV is only for people and spreadsheets.
+- Secrets: SARIF never includes code snippets, and secrets are masked in messages.
+- Measured: itsdangerous 15.6 s (71 findings), click 18.9 s (1644 findings); SARIF valid on 2 samples, 0 leaks.
+
 ## F. Sign-off
 
 | Member | Can explain every row | Date |

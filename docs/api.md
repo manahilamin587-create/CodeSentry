@@ -231,3 +231,13 @@ Scans the project and returns one printable HTML page: security grade, findings 
 
 - `POST /propose-fix` and `GET /proposals/{id}`: the `proposal` object now also has `risk` ("Low", "Medium" or "High"), `risk_reasons` (list of short sentences) and, from Taskbook 2, `secrets_hidden` (number).
 - `GET /proposals/{id}/certificate`: returns the fix certificate as an HTML page. Returns 409 "A certificate is issued only after the tests pass." when the status is not `tested-pass`.
+
+
+### POST /scan-repo
+Body: `{"repo_url": "https://github.com/owner/repo", "exclude_tests": false}`
+Returns the normal scan result plus `repo_url` and `commit_sha`.
+Errors: 400 invalid or unsafe URL, 422 repo not found, private or clone failed, 504 clone timeout.
+
+### GET /report/sarif?project_path=...&exclude_tests=false
+Returns SARIF 2.1.0 (`application/sarif+json`), downloaded as `codesentry.sarif.json`.
+`GET /report` also accepts `exclude_tests`.

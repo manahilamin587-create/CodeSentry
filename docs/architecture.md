@@ -178,6 +178,12 @@ Each audit record now stores the hash of the record before it (`prev_hash`, 64 z
 
 Limits, stated honestly: the signature uses a shared secret (`CODESENTRY_SIGNING_KEY`), so it proves a record was made by a program holding the key, not by one person; public-key signatures from a wallet are future work. The default test chain is in memory, so an attacker who changes the database and the key while the backend is stopped is not caught. Deleting the newest record is caught by the count check (G9), not by the links.
 
+## GitHub URL loader (K6)
+`POST /scan-repo` accepts only `https://github.com/<owner>/<repo>` (optionally `.git`). `repo_loader.py` refuses `file://`, `http://`, other hosts, shell characters and `--upload-pack` tricks before any git process starts. The repo is cloned with `git clone --depth 1 --single-branch --no-tags -- <url>` into a `cs_repo_*` temp folder, with a 60 s timeout and `GIT_TERMINAL_PROMPT=0` so private repos fail at once. Repo scripts are never run. The folder is always deleted in a `finally` block, and the cleanup function refuses to delete anything that is not a `cs_repo_*` folder. The existing scan pipeline then runs on the clone, and the response adds `repo_url` and `commit_sha`.
+Limit: the clone is deleted after the scan, so fixes and the report or SARIF export work on local folders only.
+
+## SARIF export (K7)
+`sarif.py` turns findings into SARIF 2.1.0. HIGH becomes `error`, MEDIUM `warning`, LOW `note`. Rules are deduplicated and carry OWASP and CWE tags. Code snippets are never written, so a raw secret cannot appear in the file. `GET /report/sarif` downloads `codesentry.sarif.json`.
 
 ## Fix and verify
 

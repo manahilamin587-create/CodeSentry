@@ -56,3 +56,7 @@ S37	          |   Pass (test_report.py and checked by hand), 12 Dec 2026
 | S37 | Member 2 | Propose a fix that uses `from os import system` or `__import__("os").system(...)` | Blocked by AST guardrail with clear reason; file unchanged | Pass (`test_ast_guardrails.py`, `eval/guardrail_eval.py`), 16 Dec 2026 |
 | S38 | Member 2 | Propose a fix replacing `os.system` with `subprocess.run(["echo", x], shell=False)` | Allowed by AST guardrail; diff shown normally | Pass (`test_ast_guardrails.py`, `eval/guardrail_eval.py`), 16 Dec 2026 |
 | S39 | Member 2 | Run Explain / Propose fix on 2 findings and open `GET /ai/metrics` | Live latency, token counts, and pass/block counts appear per model | Pass (`test_ai_metrics.py`), 16 Dec 2026 |
+
+| S40 | Member 3 | Paste https://github.com/pallets/itsdangerous and scan | Cloned, graded, shows commit_sha, temp folder deleted | Pass (16 Dec 2026, via API) |
+| S41 | Member 3 | POST /scan-repo with file:///etc/passwd | 400, no git process | Pass (16 Dec 2026) |
+| S42 | Member 3 | Export SARIF | Valid codesentry.sarif.json, version 2.1.0, 0 raw secrets | Pass (16 Dec 2026, via API) |

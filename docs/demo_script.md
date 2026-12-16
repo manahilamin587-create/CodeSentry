@@ -40,3 +40,11 @@
 
 - **Risk badge:** propose a fix and point at the Low, Medium or High badge and its reasons next to the diff. Say it is a rule of thumb.
 - **Fix certificate:** after the tests pass, click "Fix certificate". Point at the diff hash and the audit record hash, and note that the page contains no code. Copy the record hash into the Verify tab.
+
+
+## Taskbook 4, Member 3 part
+1. Paste https://github.com/pallets/itsdangerous in the scan bar. Say: shallow clone, strict URL, deleted afterward.
+2. Show the grade and commit_sha.
+3. Click Export SARIF. Open the file: version 2.1.0, rules with OWASP and CWE, no code.
+4. Open Verify proof from a certificate hash, then delete and forge a record on the Blockchain page.
+5. Run `python tools/verify_bundle.py` on the downloaded bundle.

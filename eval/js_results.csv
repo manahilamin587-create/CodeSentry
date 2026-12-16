@@ -1,0 +1,3 @@
+project,finding,tool,rule_id,severity,file,line,owasp,cwe
+sample_js,eslint-no-eval-app.js-2,eslint,no-eval,HIGH,app.js,2,A03 Injection,CWE-95
+sample_js,eslint-no-implied-eval-app.js-6,eslint,no-implied-eval,HIGH,app.js,6,A03 Injection,CWE-95

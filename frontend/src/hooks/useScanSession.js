@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { api, getScanHistory, sleep, sortFindings } from "../api";
+import { api, getScanHistory, scanRepo, sleep, sortFindings } from "../api";
+
+const isGithubUrl = (raw) => /^https?:\/\/github\.com\/[^/\s]+\/[^/\s]+/i.test(raw.trim());
 
 const REVIEW_PAUSE_MS = 10000; // keeps us under the free AI token limit
 const RECENT_KEY = "codesentry.recentProjects";
@@ -38,6 +40,9 @@ export default function useScanSession() {
   const [hasRescanned, setHasRescanned] = useState(false);
   const [fixFirst, setFixFirst] = useState([]);
   const [history, setHistory] = useState([]);
+  const [excludeTests, setExcludeTests] = useState(false);
+  const [dependencyMap, setDependencyMap] = useState({});
+  const [repoMeta, setRepoMeta] = useState(null);
 
   function rememberProject(path) {
     setRecent((old) => {
@@ -91,45 +96,62 @@ export default function useScanSession() {
       setScoreInfo(null);
       setFixFirst([]);
       setHistory([]);
+      setDependencyMap({});
+      setRepoMeta(null);
       setScanned(false);
-      const data = await api("/scan", {
-        method: "POST",
-        body: JSON.stringify({ project_path: projectPath }),
-      });
+      const trimmed = projectPath.trim();
+      const fromGithub = isGithubUrl(trimmed);
+      const data = fromGithub
+        ? await scanRepo(trimmed, excludeTests)
+        : await api("/scan", {
+            method: "POST",
+            body: JSON.stringify({ project_path: projectPath, exclude_tests: excludeTests }),
+          });
       setScannedPath(data.scanned_path);
       setFindings(data.findings);
+      setDependencyMap(data.project?.local_dependency_map || {});
       setProjectFiles(
-      data.project.files
-        .filter((f) => !f.skipped)
-        .map((f) => f.path)
-        .filter((p) => p.endsWith(".py"))
+        data.project.files
+          .filter((f) => !f.skipped)
+          .map((f) => f.path)
+          .filter((p) => p.endsWith(".py"))
       );
       setToolErrors(data.tool_errors);
       setScanInfo({
-        path: data.scanned_path,
+        path: fromGithub ? data.repo_url : data.scanned_path,
         files: data.files_scanned,
         tools: data.tool_status,
         skipped: data.skipped_files,
       });
+      if (fromGithub) {
+        setRepoMeta({ url: data.repo_url, sha: data.commit_sha });
+      }
       const currentScore = {
         score: data.security_score ?? 100,
         grade: data.grade ?? "A",
       };
       setScoreInfo(currentScore);
       setFixFirst(data.fix_first || []);
-      try {
-        setHistory(await getScanHistory(data.scanned_path));
-      } catch {
+      if (fromGithub) {
         setHistory([]);
+      } else {
+        try {
+          setHistory(await getScanHistory(data.scanned_path));
+        } catch {
+          setHistory([]);
+        }
       }
-      if (!initialScore || initialScore.path !== data.scanned_path) {
-        setInitialScore({ path: data.scanned_path, ...currentScore });
+      const trackKey = fromGithub ? data.repo_url : data.scanned_path;
+      if (!initialScore || initialScore.path !== trackKey) {
+        setInitialScore({ path: trackKey, ...currentScore });
         setHasRescanned(false);
       } else {
         setHasRescanned(true);
       }
       setScanned(true);
-      rememberProject(data.scanned_path);
+      if (!fromGithub) {
+        rememberProject(data.scanned_path);
+      }
     });
 
   const aiReview = () =>
@@ -240,6 +262,10 @@ export default function useScanSession() {
     hasRescanned,
     fixFirst,
     history,
+    excludeTests,
+    setExcludeTests,
+    dependencyMap,
+    repoMeta,
     select,
     scan,
     aiReview,

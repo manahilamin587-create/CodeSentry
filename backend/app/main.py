@@ -1,4 +1,12 @@
-from app.parser.project_parser import IGNORED_DIRS, ProjectInfo, find_python_files, parse_project
+from app.parser.project_parser import (
+    IGNORED_DIRS,
+    ProjectInfo,
+    find_js_files,
+    find_python_files,
+    is_ignored_path,
+    load_ignore_patterns,
+    parse_project,
+)
 from app.scanners.base import ToolSkipped, normalize_path
 from app.scanners.dedupe import dedupe_findings
 from app.scanners.owasp import apply_owasp
@@ -36,7 +44,9 @@ from app.models.finding import Finding
 from app.runner.test_runner import RunResult, run_tests
 from app.scanners import (
     bandit_scanner,
+    eslint_scanner,
     mypy_scanner,
+    npm_audit_scanner,
     pip_audit_scanner,
     ruff_scanner,
     secrets_scanner,
@@ -66,6 +76,8 @@ SCANNERS = {
     "mypy": mypy_scanner.scan,
     "pip-audit": pip_audit_scanner.scan,
     "secrets": secrets_scanner.scan,
+    "eslint": eslint_scanner.scan,
+    "npm-audit": npm_audit_scanner.scan,
 }
 
 def resolve_project(raw: str) -> Path:
@@ -75,11 +87,14 @@ def resolve_project(raw: str) -> Path:
     if root.is_file():
         raise HTTPException(status_code=400, detail=f"That path is a file, not a folder: {root}")
     try:
-        has_python = bool(find_python_files(root))
+        has_supported = bool(find_python_files(root) or find_js_files(root))
     except PermissionError:
         raise HTTPException(status_code=403, detail=f"No permission to read: {root}")
-    if not has_python:
-        raise HTTPException(status_code=400, detail=f"No Python files found in: {root}")
+    if not has_supported:
+        raise HTTPException(
+            status_code=400,
+            detail=f"No Python files (or JS/TS files) found in: {root}",
+        )
     return root
 
 class BrowseResponse(BaseModel):
@@ -115,6 +130,7 @@ def browse(path: str = ""):
 
 class ScanRequest(BaseModel):
     project_path: str
+    exclude_tests: bool = False
 
 
 class ToolStatus(BaseModel):
@@ -175,7 +191,8 @@ def health():
 def scan_project(req: ScanRequest):
     root = resolve_project(req.project_path)
 
-    project = parse_project(root)
+    ignore_patterns = load_ignore_patterns(root)
+    project = parse_project(root, exclude_tests=req.exclude_tests)
 
     findings: list[Finding] = []
     tool_errors: dict[str, str] = {}
@@ -186,7 +203,13 @@ def scan_project(req: ScanRequest):
             futures = {name: pool.submit(scan, root) for name, scan in SCANNERS.items()}
             for name in SCANNERS:
                 try:
-                    found = futures[name].result()
+                    found = [
+                        f
+                        for f in futures[name].result()
+                        if not is_ignored_path(
+                            f.file, ignore_patterns, exclude_tests=req.exclude_tests
+                        )
+                    ]
                     findings.extend(found)
                     tool_status[name] = ToolStatus(status="ran", findings=len(found))
                 except ToolSkipped as e:

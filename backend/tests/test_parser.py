@@ -20,3 +20,14 @@ def test_extracts_functions():
 def test_reads_requirements():
     info = parse_project(SAMPLES / "sample_app2")
     assert "requests" in info.dependencies
+
+
+def test_local_dependency_map_tracks_multi_file_imports(tmp_path):  # S36
+    (tmp_path / "db.py").write_text("def query():\n    return []\n", encoding="utf-8")
+    (tmp_path / "service.py").write_text("import db\n", encoding="utf-8")
+    (tmp_path / "app.py").write_text("import service\nimport db\n", encoding="utf-8")
+
+    info = parse_project(tmp_path)
+    assert info.local_dependency_map["db.py"] == []
+    assert info.local_dependency_map["service.py"] == ["db.py"]
+    assert info.local_dependency_map["app.py"] == ["db.py", "service.py"]

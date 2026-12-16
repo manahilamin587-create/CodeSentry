@@ -1,0 +1,3 @@
+project,files_with_tests,files_without_tests,findings_with_tests,findings_without_tests,noise_removed,reduction_pct,score_with_tests,score_without_tests
+sample_with_tests,2,1,3,1,2,66.7%,89,95
+sample_secrets,4,2,6,6,0,0.0%,60,60

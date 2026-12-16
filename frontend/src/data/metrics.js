@@ -53,14 +53,19 @@ export const SECURITY_PROOF_METRICS = [
     result: "6 of 6 detected (.js, .html, .json, .env, .yml); 0 keys visible in output (small test)",
   },
   {
-    name: "Fix guardrails",
-    owner: "Member 2",
-    result: "5 of 5 dangerous blocked; 0 of 3 safe wrongly blocked (8 cases)",
+    name: "Second language (JS/TS) & test-noise filter",
+    owner: "Member 1",
+    result: "sample_js: 2/2 detected (A03/CWE-95); exclude_tests removed 2/3 findings (66.7%) on sample_with_tests",
   },
   {
-    name: "Fix evaluation with guardrails & redaction",
+    name: "Fix guardrails (AST upgrade)",
     owner: "Member 2",
-    result: "26 of 30 proposed; 26 of 26 passed tests (100.0%); 0 regressions",
+    result: "8 of 8 dangerous blocked (incl. AST aliases); 0 of 4 safe wrongly blocked (12 cases)",
+  },
+  {
+    name: "Fix evaluation with AST guardrails & redaction",
+    owner: "Member 2",
+    result: "27 of 30 proposed (up from 26); 25 of 27 passed tests (92.6%); 100% approval compliance",
   },
   {
     name: "Tamper & chain checks",
@@ -68,8 +73,13 @@ export const SECURITY_PROOF_METRICS = [
     result: "Hash links 9/10; Count check 3/10 (all 3 deletions); Offline bundle 10/10; 0 false alarms on 20 untouched",
   },
   {
+    name: "GitHub URL scan & SARIF 2.1.0 export",
+    owner: "Member 3",
+    result: "itsdangerous (15.6s) & click (18.9s) cloned/scanned/cleaned; SARIF valid (0 secrets leaked)",
+  },
+  {
     name: "Automated test suite",
     owner: "Team",
-    result: "175 tests passing",
+    result: "217 tests passing",
   },
 ];

@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { getAiMetrics } from "../api";
 import { ACCURACY, TIMES, EIGHT, SECURITY_PROOF_METRICS } from "../data/metrics";
 
 function Bar({ value, max = 100, kind }) {
@@ -11,6 +13,18 @@ function Bar({ value, max = 100, kind }) {
 
 export default function MetricsPage() {
   const maxTime = Math.max(...TIMES.map((t) => t.avg));
+  const [aiMetrics, setAiMetrics] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getAiMetrics()
+      .then((rows) => {
+        if (!cancelled && Array.isArray(rows)) setAiMetrics(rows);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   return (
     <div className="panel">
       <h2>Metrics</h2>
@@ -31,7 +45,7 @@ export default function MetricsPage() {
         </tbody>
       </table>
 
-      <h3>Security &amp; proof upgrades (Taskbooks 2 &amp; 3)</h3>
+      <h3>Security, guardrails &amp; proof upgrades (Taskbooks 2–4)</h3>
       <table className="audit-table metrics-table">
         <thead>
           <tr><th>Metric</th><th>Owner</th><th>Result</th></tr>
@@ -46,6 +60,38 @@ export default function MetricsPage() {
           ))}
         </tbody>
       </table>
+
+      <h3>Live AI model benchmark (K5)</h3>
+      {aiMetrics.length === 0 ? (
+        <p className="empty">No live AI calls recorded in this database yet (see evaluated CSV summary above).</p>
+      ) : (
+        <table className="audit-table metrics-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Calls</th>
+              <th>Avg latency</th>
+              <th>Total tokens</th>
+              <th>Proposals</th>
+              <th>Guardrails blocked</th>
+              <th>Tests passed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {aiMetrics.map((m) => (
+              <tr key={m.model}>
+                <td><code>{m.model}</code></td>
+                <td>{m.calls}</td>
+                <td>{Number(m.avg_latency_s).toFixed(2)} s</td>
+                <td>{m.total_tokens}</td>
+                <td>{m.proposals}</td>
+                <td>{m.guardrails_blocked}</td>
+                <td>{m.tests_passed}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <h3>Accuracy: scanners only vs scanners + AI review</h3>
       <div className="legend">

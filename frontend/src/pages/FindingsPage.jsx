@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { sarifUrl } from "../api";
 import FindingsFilters from "../components/FindingsFilters";
 import useFindingFilters from "../hooks/useFindingFilters";
 
@@ -37,7 +38,7 @@ export default function FindingsPage({ session: s }) {
     <div className="panel">
       <h2>Findings ({s.findings.length})</h2>
       <p className="empty">
-        Scanned {s.scanInfo?.files ?? s.projectFiles.length} Python file(s) in {s.scannedPath}
+        Scanned {s.scanInfo?.files ?? s.projectFiles.length} source file(s) in {s.scanInfo?.path || s.scannedPath}
       </p>
       {s.allClear ? (
         <div className="success">
@@ -54,6 +55,14 @@ export default function FindingsPage({ session: s }) {
           <div className="actions">
             <button className="btn" onClick={exportCsv} disabled={filters.visible.length === 0}>
               Export CSV ({filters.visible.length})
+            </button>
+            <button
+              className="btn"
+              onClick={() => window.open(sarifUrl(s.scannedPath, s.excludeTests), "_blank")}
+              disabled={!s.scannedPath || Boolean(s.repoMeta)}
+              title={s.repoMeta ? "Clone locally to export SARIF" : "Export SARIF 2.1.0 report"}
+            >
+              Export SARIF
             </button>
           </div>
           <div className="table-wrap">

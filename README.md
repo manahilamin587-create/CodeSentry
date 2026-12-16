@@ -2,16 +2,16 @@
 
 **AI finds. The developer approves. CodeSentry guards the AI. Tests verify. Blockchain records. And anyone can check the proof.**
 
-CodeSentry is a web app that checks Python projects (plus secrets across common text/config files) for bugs and security problems, tags findings with OWASP Top 10 & CWE badges, computes an A–F security score and trend, highlights the top 5 "Fix first" findings, explains each problem in plain language, redacts secrets before AI calls, blocks unsafe AI fixes with guardrails, and changes nothing until you approve. After approval it applies the fix atomically, runs the project's tests, issues a printable Fix certificate (hashes only), and writes a hash-linked, HMAC-signed record to a local blockchain ledger that anyone can verify online or offline.
+CodeSentry is a web app that checks Python and JavaScript/TypeScript projects (from a local folder or a public GitHub URL, plus secrets across common text/config files) for bugs and security problems, visualizes module dependencies with an interactive graph, filters test noise via `.codesentryignore` and `Exclude tests/`, tags findings with OWASP Top 10 & CWE badges, computes an A–F security score and trend, highlights the top 5 "Fix first" findings, explains each problem in plain language, redacts secrets before AI calls, blocks unsafe AI fixes with AST-based guardrails, benchmarks AI latency/tokens, exports HTML and SARIF 2.1.0 security reports, and changes nothing until you approve. After approval it applies the fix atomically, runs the project's tests, issues a printable Fix certificate (hashes only), and writes a hash-linked, HMAC-signed record to a local blockchain ledger that anyone can verify online or offline.
 
 ![Scan and Fix page](docs/screenshots/scan.png)
 
 ## How it works
 
-1. **Analyze.** Pick a project folder and click Scan. Bandit, Ruff, mypy, pip-audit, and the secrets scanner (`.py`, `.js`, `.jsx`, `.ts`, `.html`, `.css`, `.json`, `.yml`, `.yaml`, `.txt`, `.cfg`, `.ini`, `.env`) run concurrently, tag OWASP/CWE badges, score the project A–F, rank the top 5 "Fix first" items, and record the score trend.
+1. **Analyze.** Pick a local project folder or paste a public GitHub URL (`POST /scan-repo`), optionally toggle **Exclude tests/** (plus `.codesentryignore` rules), and click Scan. Python scanners (Bandit, Ruff, mypy, pip-audit), JS/TS scanners (ESLint, npm audit), and the multi-file secrets scanner (`.py`, `.js`, `.jsx`, `.ts`, `.tsx`, `.html`, `.css`, `.json`, `.yml`, `.yaml`, `.txt`, `.cfg`, `.ini`, `.env`) run concurrently, tag OWASP/CWE badges, score the project A–F, rank the top 5 "Fix first" items, build the interactive module dependency graph, record the score trend, and support HTML (`GET /report`) and SARIF 2.1.0 (`GET /report/sarif`) exports.
 2. **AI review.** Optionally, the AI reads one Python file at a time (with prompt-injection markers and redacted secrets) and adds problems the tools missed.
 3. **Explain.** Open a finding. The AI explains what it is, why it matters and whether it may be a false positive.
-4. **Guard & show diff.** Secrets are masked as `[REDACTED]` before AI calls; fix guardrails block dangerous changes; a Fix risk badge (Low/Medium/High) and red/green diff are shown. Nothing changes yet.
+4. **Guard & show diff.** Secrets are masked as `[REDACTED]` before AI calls; AST-based fix guardrails block dangerous changes (including aliases and dynamic imports) while recording live model latency/token benchmark telemetry (`GET /ai/metrics`); a Fix risk badge (Low/Medium/High) and red/green diff are shown. Nothing changes yet.
 5. **Ask permission.** You approve or reject. Reject changes nothing.
 6. **Modify.** On approve, the file hash is checked first (stale proposals are refused), then only that function is replaced atomically and the original is saved for rollback.
 7. **Test & certify.** The project's own tests run. Passing fixes can open a printable Fix certificate (`GET /proposals/{id}/certificate`) containing hashes, counts, and a `?verify=` link (no source code).
@@ -102,12 +102,13 @@ Open http://localhost:5173.
 
 See the [user guide](docs/user_guide.md) for a walkthrough with screenshots. In short:
 
-1. On **Scan & Fix**, type a project folder or click **Browse**, then click **Scan project**.
+1. On **Scan & Fix**, enter a local project folder, click **Browse**, or paste a public GitHub URL, optionally enable **Exclude tests/**, then click **Scan project**.
 2. Click a finding, then **Explain** or **Propose fix**.
 3. Review the diff and click **Approve and apply** or **Reject**.
 4. Tests and a re-scan run automatically after an approved fix. You can **Roll back** at any time.
-5. The **Audit trail** and **Integrity** tabs show the recorded decisions and check them against the chain.
-6. The **Metrics** tab shows the evaluation results.
+5. On **Findings**, filter results or click **Export CSV** / **Export SARIF** (`GET /report/sarif`).
+6. The **Audit trail** and **Integrity** tabs show the recorded decisions and check them against the chain.
+7. The **Metrics** tab shows the evaluation results and the live **AI model benchmark** table (`GET /ai/metrics`).
 
 The `samples` folder contains small projects with planted bugs for trying the tool. After testing an approve on the samples, restore them so they stay buggy:
 
@@ -159,7 +160,7 @@ CodeSentry/
 
 ## Scope and limits
 
-- Python projects only.
+- Static analysis supports Python and JavaScript/TypeScript projects (plus secrets across common text/config files); AI fix proposals and automated pytest verification target Python projects.
 - Free-tier AI limits apply, so the tool works on one finding at a time with small code snippets. Only small snippets are sent to the AI provider, and the provider can be swapped in `.env`.
 - The blockchain is a local test chain.
 - A VS Code extension is future work.

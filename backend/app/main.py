@@ -1,4 +1,11 @@
-from app.parser.project_parser import IGNORED_DIRS, ProjectInfo, find_python_files, parse_project
+from app.parser.project_parser import (
+    IGNORED_DIRS,
+    ProjectInfo,
+    find_python_files,
+    is_ignored_path,
+    load_ignore_patterns,
+    parse_project,
+)
 from app.scanners.base import ToolSkipped, normalize_path
 from app.scanners.dedupe import dedupe_findings
 from app.scanners.owasp import apply_owasp
@@ -115,6 +122,7 @@ def browse(path: str = ""):
 
 class ScanRequest(BaseModel):
     project_path: str
+    exclude_tests: bool = False
 
 
 class ToolStatus(BaseModel):
@@ -175,7 +183,8 @@ def health():
 def scan_project(req: ScanRequest):
     root = resolve_project(req.project_path)
 
-    project = parse_project(root)
+    ignore_patterns = load_ignore_patterns(root)
+    project = parse_project(root, exclude_tests=req.exclude_tests)
 
     findings: list[Finding] = []
     tool_errors: dict[str, str] = {}
@@ -186,7 +195,13 @@ def scan_project(req: ScanRequest):
             futures = {name: pool.submit(scan, root) for name, scan in SCANNERS.items()}
             for name in SCANNERS:
                 try:
-                    found = futures[name].result()
+                    found = [
+                        f
+                        for f in futures[name].result()
+                        if not is_ignored_path(
+                            f.file, ignore_patterns, exclude_tests=req.exclude_tests
+                        )
+                    ]
                     findings.extend(found)
                     tool_status[name] = ToolStatus(status="ran", findings=len(found))
                 except ToolSkipped as e:

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from app.models.finding import Category, Finding, Severity
+from app.parser.project_parser import is_ignored_path, load_ignore_patterns
 from app.scanners.base import get_line, relative_path, resolve_target
 from app.scanners.secret_patterns import (
     HIGH_SEVERITY_PATTERNS,
@@ -43,10 +44,15 @@ def mask_secret(value: str) -> str:
     return "****"
 
 
-def _is_scannable(path: Path, root: Path) -> bool:
+def _is_scannable(
+    path: Path, root: Path, ignore_patterns: list[str] | None = None
+) -> bool:
     if not path.is_file():
         return False
-    if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
+    rel_parts = path.relative_to(root).parts
+    if any(part in SKIP_DIRS for part in rel_parts):
+        return False
+    if is_ignored_path("/".join(rel_parts), ignore_patterns, exclude_tests=False):
         return False
     return path.suffix.lower() in TEXT_EXTENSIONS or path.name == ".env"
 
@@ -55,7 +61,8 @@ def _iter_files(root: Path, only_file: str | None) -> list[Path]:
     target = resolve_target(root, only_file)
     if target.is_file():
         return [target]
-    return sorted(p for p in root.rglob("*") if _is_scannable(p, root))
+    patterns = load_ignore_patterns(root)
+    return sorted(p for p in root.rglob("*") if _is_scannable(p, root, patterns))
 
 
 def _read_text(path: Path) -> str | None:

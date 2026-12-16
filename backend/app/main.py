@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from app.ai.applier import ApplyError, apply_proposal, rollback_proposal
 from app.ai.explainer import Explanation, explain_finding
 from app.ai.fixer import FixError, Proposal, propose_fix
+from app.ai.metrics_store import ModelMetrics, get_model_metrics, record_ai_run
 from app.certificate import build_certificate
 from app.gitops import GitError, commit_fix
 from app.ai.reviewer import ReviewError, review_file
@@ -347,6 +348,15 @@ def test_proposal(proposal_id: int):
         status=status, before=before, after=after, regression=regression, message=message
     )
     set_test_result(proposal_id, status, report.model_dump_json())
+    if status in ("tested-pass", "tested-fail"):
+        try:
+            record_ai_run(
+                task="propose-fix",
+                model=proposal.model or os.getenv("LLM_MODEL") or "unknown",
+                outcome=status,
+            )
+        except Exception as e:
+            print(f"[ai-metrics] could not record test outcome: {e}")
     _audit(proposal, "approved", _AUDIT_TEST_RESULT.get(after.status, "error"))
     return report
 
@@ -427,6 +437,12 @@ class ReviewRequest(BaseModel):
     project_path: str
     file: str
     known_findings: list[Finding] = []
+
+
+@app.get("/ai/metrics", response_model=list[ModelMetrics])
+def ai_metrics():
+    """Return live per-model latency, token, guardrail, and test telemetry (H8)."""
+    return get_model_metrics()
 
 
 @app.post("/ai-review", response_model=list[Finding])

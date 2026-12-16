@@ -48,7 +48,7 @@ def explain_finding(finding: Finding, root: Path) -> Explanation:
         f"Code (line numbers added):\n{code}"
     )
 
-    raw = ask_llm(SYSTEM_PROMPT, user)
+    raw = ask_llm(SYSTEM_PROMPT, user, task="explain")
     data = _parse_json(raw)
     if data is None:  # the model ignored the format, so keep its text
         return Explanation(

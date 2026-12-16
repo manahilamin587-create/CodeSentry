@@ -45,7 +45,7 @@ export default function MetricsPage() {
         </tbody>
       </table>
 
-      <h3>Security &amp; proof upgrades (Taskbooks 2 &amp; 3)</h3>
+      <h3>Security, guardrails &amp; proof upgrades (Taskbooks 2–4)</h3>
       <table className="audit-table metrics-table">
         <thead>
           <tr><th>Metric</th><th>Owner</th><th>Result</th></tr>

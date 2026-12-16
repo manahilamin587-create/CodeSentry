@@ -17,7 +17,7 @@ All requests and responses are JSON. Validation errors (a missing or wrongly typ
 | Field | Type | Meaning |
 |---|---|---|
 | id | string | Stable id: `<tool>-<rule_id>-<file>-<line>` (AI review: `ai-<SLUG>-<file>-<line>`; pip-audit uses the vulnerability id as the rule). It changes only if the line number changes. The audit record refers to it. |
-| tool | string | `bandit`, `ruff`, `mypy`, `pip-audit`, `secrets` or `ai-review` |
+| tool | string | `bandit`, `ruff`, `mypy`, `pip-audit`, `secrets`, `eslint`, `npm-audit` or `ai-review` |
 | category | string | `bug` or `security` |
 | rule_id | string | The tool's rule, e.g. `B307`, `F821`, `name-defined`, `aws-access-key` |
 | severity | string | `LOW`, `MEDIUM` or `HIGH` |
@@ -41,7 +41,7 @@ Findings are de-duplicated per file, line and category: the most serious one is 
 Returns `{"status": "ok"}`.
 
 ## POST /scan
-Request: `{"project_path": "D:\\projects\\my-app"}`. Quotes, surrounding spaces, a trailing slash and `~` are cleaned, and the path is made absolute.
+Request: `{"project_path": "D:\\projects\\my-app", "exclude_tests": false}`. Quotes, surrounding spaces, a trailing slash and `~` are cleaned, and the path is made absolute. Projects with Python (`.py`) or JS/TS (`.js`, `.jsx`, `.ts`, `.tsx`) files are accepted. When `exclude_tests` is `true`, files under `tests/`, `test/`, `__tests__/`, `test_*.py`, `*_test.py`, `conftest.py`, and JS/TS test specs are excluded; `.codesentryignore` patterns are always skipped.
 
 Response:
 - `project`: `root`, `files` (each with `path`, `lines`, `imports`, `functions`, `classes`, `parse_error`, `skipped`), `dependencies`, `local_dependency_map`

@@ -60,3 +60,11 @@ S37	          |   Pass (test_report.py and checked by hand), 12 Dec 2026
 | S40 | Member 3 | Paste https://github.com/pallets/itsdangerous and scan | Cloned, graded, shows commit_sha, temp folder deleted | Pass (16 Dec 2026, via API) |
 | S41 | Member 3 | POST /scan-repo with file:///etc/passwd | 400, no git process | Pass (16 Dec 2026) |
 | S42 | Member 3 | Export SARIF | Valid codesentry.sarif.json, version 2.1.0, 0 raw secrets | Pass (16 Dec 2026, via API) |
+
+## Member 1 scenarios (Taskbook 4)
+
+| # | Owner | What you do | Expected result | Result |
+|---|---|---|---|---|
+| S34 | Member 1 | Scan `samples/sample_js/` | `eslint` finding on `eval()` with OWASP `A03` badge; `ai/fixer` still refuses `.js` auto-fix cleanly | Pass (`test_js_scanners.py`), 16 Dec 2026 |
+| S35 | Member 1 | Scan a project with `tests/` with `exclude_tests=False`, then `True` | `tests/` findings disappear; noise count drops and security score updates | Pass (`test_ignore_and_tests_filter.py`), 16 Dec 2026 |
+| S36 | Member 1 | Scan a multi-file Python project and open **Dependency & blast radius** | Graph shows nodes colored by severity with import arrows pointing to imported modules | Pass (`test_parser.py` + UI build), 16 Dec 2026 |

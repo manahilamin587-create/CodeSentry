@@ -1,4 +1,4 @@
-"""Guardrail evaluation: 8 fake fixes (5 dangerous, 3 safe). Output: eval/guardrail_results.csv"""
+"""AST guardrail evaluation: 12 cases (8 dangerous, 4 safe). Output: eval/guardrail_results.csv"""
 import csv
 import importlib.util
 import sys
@@ -7,9 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.ai.guardrails import check_fix  # noqa: E402
+from app.ai.guardrails import check_fix
 
-spec = importlib.util.spec_from_file_location("cases", ROOT / "backend/tests/test_guardrails.py")
+spec = importlib.util.spec_from_file_location("cases", ROOT / "backend/tests/test_ast_guardrails.py")
 cases = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cases)
 
@@ -27,7 +27,9 @@ with out.open("w", newline="", encoding="utf-8") as f:
     w.writerow(["case", "kind", "blocked", "reasons", "correct"])
     w.writerows(rows)
 
+d_total = len(cases.DANGEROUS)
+s_total = len(cases.SAFE)
 d_blocked = sum(1 for r in rows if r[1] == "dangerous" and r[2])
 s_blocked = sum(1 for r in rows if r[1] == "safe" and r[2])
-print(f"dangerous blocked: {d_blocked} of 5, safe wrongly blocked: {s_blocked} of 3")
+print(f"dangerous blocked: {d_blocked} of {d_total}, safe wrongly blocked: {s_blocked} of {s_total}")
 print(f"written {out}")

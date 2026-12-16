@@ -77,7 +77,7 @@ def review_file(root: Path, rel_file: str, known: list[Finding]) -> list[Finding
         f"Code:\n{numbered}"
     )
 
-    raw = ask_llm(SYSTEM_PROMPT, user, max_tokens=2500)
+    raw = ask_llm(SYSTEM_PROMPT, user, max_tokens=2500, task="review")
     items = _parse_array(raw)
     if items is None:
         raise ReviewError("The AI did not return a valid list. Try again.")

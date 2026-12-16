@@ -1,11 +1,14 @@
 import ast
 import difflib
 import hashlib
+import logging
+import os
 import re
 from pathlib import Path
 
 from pydantic import BaseModel
 
+from app.ai import metrics_store
 from app.ai.client import ask_llm
 from app.ai.context import get_code_block, read_source
 from app.ai.guardrails import check_fix
@@ -44,6 +47,17 @@ class Proposal(BaseModel):
     secrets_hidden: int = 0
     risk: str = ""
     risk_reasons: list[str] = []
+    model: str = ""
+
+
+logger = logging.getLogger(__name__)
+
+
+def _record_fix_outcome(model: str, outcome: str) -> None:
+    try:
+        metrics_store.record_ai_run(task="propose-fix", model=model, outcome=outcome)
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("Could not record fix outcome: %s", exc)
 
 
 def _parse_reply(text: str) -> tuple[str, str | None]:
@@ -80,7 +94,8 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
         f"<<<CODE\n```python\n{safe_block}\n```\nCODE>>>"
     )
 
-    raw = ask_llm(SYSTEM_PROMPT, user, max_tokens=2000)
+    model = os.getenv("LLM_MODEL") or "unknown"
+    raw = ask_llm(SYSTEM_PROMPT, user, max_tokens=2000, task="propose-fix")
     note, fixed_block = _parse_reply(raw)
 
     if note.startswith("CANNOT_FIX"):
@@ -88,13 +103,14 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
     if fixed_block is None:
         raise FixError("The AI did not return code. Try again.")
     if hidden and "[REDACTED]" in fixed_block:
+        _record_fix_outcome(model, "redacted-refused")
         raise FixError(
             "This function contains a secret. Move the secret to an environment variable by hand."
         )
     if fixed_block.strip() == original_block.strip():
         raise FixError("The AI proposed no change.")
 
-        # Rebuild the whole file and make sure it is still valid Python
+    # Rebuild the whole file and make sure it is still valid Python
     new_lines = lines[: start - 1] + fixed_block.splitlines() + lines[end:]
     try:
         ast.parse(("\n".join(new_lines) + "\n").lstrip("\ufeff"))
@@ -105,6 +121,7 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
 
     reasons = check_fix(original_block, fixed_block)
     if reasons:
+        _record_fix_outcome(model, "blocked-guardrail")
         raise FixError("Blocked: " + "; ".join(reasons))
 
     diff = "\n".join(
@@ -132,4 +149,5 @@ def propose_fix(finding: Finding, root: Path) -> Proposal:
         secrets_hidden=hidden,
         risk=risk,
         risk_reasons=risk_reasons,
+        model=model,
     )

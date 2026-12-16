@@ -46,9 +46,10 @@ export const getScanHistory = (projectPath) =>
 // ---- Hash links, signatures and report (Member 3) ----
 export const deleteRecord = (id) => api(`/audit/demo/delete/${id}`, { method: "POST" });
 export const forgeRecord = (id) => api(`/audit/demo/forge/${id}`, { method: "POST" });
-export const reportUrl = (path, download = false) =>
-  `${API}/report?project_path=${encodeURIComponent(path)}${download ? "&download=true" : ""}`;
+export const reportUrl = (path, download = false, excludeTests = false) =>
+  `${API}/report?project_path=${encodeURIComponent(path)}${download ? "&download=true" : ""}${excludeTests ? "&exclude_tests=true" : ""}`;
 export const certificateUrl = (id) => `${API}/proposals/${id}/certificate`;
+export const getAiMetrics = () => api("/ai/metrics");
 
 // ---- Taskbook 4: GitHub URL scan and SARIF (Member 3) ----
 export const scanRepo = (repoUrl, excludeTests = false) =>

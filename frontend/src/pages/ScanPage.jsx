@@ -3,6 +3,7 @@ import { reportUrl } from "../api";
 import FindingsPanel from "../components/FindingsPanel";
 import DetailPanel from "../components/DetailPanel";
 import FolderBrowser from "../components/FolderBrowser";
+import DependencyGraph from "../components/DependencyGraph";
 
 const shortName = (p) => p.split(/[\\/]/).filter(Boolean).pop() || p;
 
@@ -92,8 +93,17 @@ export default function ScanPage({ session: s }) {
         <input
           value={s.projectPath}
           onChange={(e) => s.setProjectPath(e.target.value)}
-          placeholder="Project folder, e.g. C:/Projects/my-app"
+          placeholder="Local folder or GitHub URL, e.g. https://github.com/pallets/itsdangerous"
         />
+        <label className="exclude-toggle" title="Skip tests/, test_*, *_test.py, and test specs">
+          <input
+            type="checkbox"
+            checked={s.excludeTests}
+            onChange={(e) => s.setExcludeTests(e.target.checked)}
+            disabled={s.busy !== ""}
+          />
+          Exclude tests/
+        </label>
         <button
           className="btn"
           onClick={() => setBrowsing((b) => !b)}
@@ -111,8 +121,8 @@ export default function ScanPage({ session: s }) {
         <button
           className="btn"
           onClick={s.aiReview}
-          disabled={s.busy !== "" || !s.scanned || s.projectFiles.length === 0}
-          title="Ask the AI to look for problems the scanners missed"
+          disabled={s.busy !== "" || !s.scanned || s.projectFiles.length === 0 || Boolean(s.repoMeta)}
+          title={s.repoMeta ? "Clone locally to run AI review" : "Ask the AI to look for problems the scanners missed"}
         >
           {s.busy === "review" ? "Reviewing…" : "AI review"}
         </button>
@@ -186,18 +196,31 @@ export default function ScanPage({ session: s }) {
               </div>
             )}
             <ScoreTrend history={s.history} />
-            {s.scannedPath && (
+            {s.repoMeta && (
+              <div className="repo-badge">
+                GitHub · commit <code>{s.repoMeta.sha}</code> · {s.repoMeta.url}
+              </div>
+            )}
+            {s.scannedPath && !s.repoMeta && (
               <div className="actions">
-                <button className="btn" onClick={() => window.open(reportUrl(s.scannedPath), "_blank")}>
+                <button className="btn" onClick={() => window.open(reportUrl(s.scannedPath, false, s.excludeTests), "_blank")}>
                   View report
                 </button>
-                <button className="btn" onClick={() => window.open(reportUrl(s.scannedPath, true), "_blank")}>
+                <button className="btn" onClick={() => window.open(reportUrl(s.scannedPath, true, s.excludeTests), "_blank")}>
                   Download report
                 </button>
               </div>
             )}
           </div>
         </div>
+      )}
+
+      {s.scanned && Object.keys(s.dependencyMap || {}).length > 0 && (
+        <DependencyGraph
+          localMap={s.dependencyMap}
+          findings={s.findings}
+          onSelectFinding={s.select}
+        />
       )}
 
       {s.scanned && s.fixFirst.length > 0 && (

@@ -8,3 +8,6 @@ node_modules/
 .ruff_cache/
 *.db
 .audit_signing_key
+
+# local database backups
+*.db.bak

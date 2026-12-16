@@ -34,6 +34,10 @@ OWASP_MAP: dict[str, tuple[str, str]] = {
     "PYSEC-2018-28": ("A06 Vulnerable and Outdated Components", "CWE-1104"),
     "PYSEC-2020-96": ("A06 Vulnerable and Outdated Components", "CWE-1104"),
     "PYSEC-2023-62": ("A06 Vulnerable and Outdated Components", "CWE-1104"),
+    "no-eval": ("A03 Injection", "CWE-95"),
+    "no-implied-eval": ("A03 Injection", "CWE-95"),
+    "no-new-func": ("A03 Injection", "CWE-95"),
+    "no-unsanitized-innerhtml": ("A03 Injection", "CWE-79"),
 }
 
 
@@ -41,7 +45,7 @@ def lookup_owasp(rule_id: str, tool: str = "") -> tuple[str, str]:
     """Return (owasp, cwe) for a rule_id/tool, or ('', '') when unmapped."""
     if rule_id in OWASP_MAP:
         return OWASP_MAP[rule_id]
-    if tool == "pip-audit":
+    if tool in ("pip-audit", "npm-audit"):
         return ("A06 Vulnerable and Outdated Components", "CWE-1104")
     if tool == "secrets":
         return ("A07 Identification and Authentication Failures", "CWE-798")

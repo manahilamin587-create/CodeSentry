@@ -9,6 +9,7 @@ IGNORED_DIRS = {
     ".venv", "venv", ".git", "__pycache__", "node_modules",
     ".mypy_cache", ".ruff_cache", ".pytest_cache",
 }
+JS_EXTENSIONS = {".js", ".jsx", ".ts", ".tsx"}
 TEST_DIRS = {"tests", "test", "__tests__"}
 TEST_FILE_PATTERNS = (
     "test_*.py",
@@ -92,14 +93,17 @@ def is_ignored_path(
     return False
 
 
-def find_python_files(
+def _find_files_by_suffix(
     root: Path,
+    suffixes: set[str],
     exclude_tests: bool = False,
     ignore_patterns: list[str] | None = None,
 ) -> list[Path]:
     patterns = ignore_patterns if ignore_patterns is not None else load_ignore_patterns(root)
     result: list[Path] = []
-    for p in sorted(root.rglob("*.py")):
+    for p in sorted(root.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in suffixes:
+            continue
         rel_parts = p.relative_to(root).parts
         if any(part in IGNORED_DIRS for part in rel_parts):
             continue
@@ -108,6 +112,26 @@ def find_python_files(
             continue
         result.append(p)
     return result
+
+
+def find_python_files(
+    root: Path,
+    exclude_tests: bool = False,
+    ignore_patterns: list[str] | None = None,
+) -> list[Path]:
+    return _find_files_by_suffix(
+        root, {".py"}, exclude_tests=exclude_tests, ignore_patterns=ignore_patterns
+    )
+
+
+def find_js_files(
+    root: Path,
+    exclude_tests: bool = False,
+    ignore_patterns: list[str] | None = None,
+) -> list[Path]:
+    return _find_files_by_suffix(
+        root, JS_EXTENSIONS, exclude_tests=exclude_tests, ignore_patterns=ignore_patterns
+    )
 
 
 def analyze_file(path: Path, root: Path) -> FileInfo:
@@ -143,6 +167,37 @@ def analyze_file(path: Path, root: Path) -> FileInfo:
     return info
 
 
+_JS_IMPORT_RE = re.compile(
+    r"""(?:import\s+[^;]*?\s+from\s+|import\s+|require\s*\()\s*["']([^"']+)["']"""
+)
+_JS_FUNC_RE = re.compile(r"\bfunction\s+([A-Za-z_$][\w$]*)\s*\(")
+
+
+def analyze_js_file(path: Path, root: Path) -> FileInfo:
+    rel = str(path.relative_to(root)).replace("\\", "/")
+    try:
+        size = path.stat().st_size
+        if size > MAX_FILE_BYTES:
+            return FileInfo(
+                path=rel,
+                skipped=f"file too large ({size // 1000} KB, limit {MAX_FILE_BYTES // 1000} KB)",
+            )
+        source = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return FileInfo(path=rel, skipped="not UTF-8 text")
+    except OSError as e:
+        return FileInfo(path=rel, skipped=f"cannot read file ({e.strerror or 'error'})")
+
+    imports = _JS_IMPORT_RE.findall(source)
+    functions = _JS_FUNC_RE.findall(source)
+    return FileInfo(
+        path=rel,
+        lines=len(source.splitlines()),
+        imports=imports,
+        functions=functions,
+    )
+
+
 def read_requirements(root: Path) -> list[str]:
     names: set[str] = set()
     for req in root.rglob("requirements*.txt"):
@@ -155,13 +210,32 @@ def read_requirements(root: Path) -> list[str]:
     return sorted(names)
 
 
+def read_package_deps(root: Path) -> list[str]:
+    import json
+
+    names: set[str] = set()
+    for pkg in root.rglob("package.json"):
+        if any(part in IGNORED_DIRS for part in pkg.relative_to(root).parts):
+            continue
+        try:
+            data = json.loads(pkg.read_text(encoding="utf-8", errors="replace"))
+        except ValueError:
+            continue
+        for section in ("dependencies", "devDependencies"):
+            deps = data.get(section)
+            if isinstance(deps, dict):
+                names.update(str(k).lower() for k in deps.keys())
+    return sorted(names)
+
+
 def build_local_map(files: list[FileInfo]) -> dict[str, list[str]]:
     stems = {Path(f.path).stem: f.path for f in files}
     result: dict[str, list[str]] = {}
     for f in files:
         deps = set()
         for imp in f.imports:
-            top = imp.split(".")[0]
+            clean = imp.lstrip("./")
+            top = Path(clean).stem if "/" in clean else clean.split(".")[0]
             if top in stems and stems[top] != f.path:
                 deps.add(stems[top])
         result[f.path] = sorted(deps)
@@ -171,13 +245,19 @@ def build_local_map(files: list[FileInfo]) -> dict[str, list[str]]:
 def parse_project(root_path: str | Path, exclude_tests: bool = False) -> ProjectInfo:
     root = Path(root_path).resolve()
     patterns = load_ignore_patterns(root)
-    files = [
+    py_files = [
         analyze_file(p, root)
         for p in find_python_files(root, exclude_tests=exclude_tests, ignore_patterns=patterns)
     ]
+    js_files = [
+        analyze_js_file(p, root)
+        for p in find_js_files(root, exclude_tests=exclude_tests, ignore_patterns=patterns)
+    ]
+    files = sorted(py_files + js_files, key=lambda f: f.path)
+    deps = sorted(set(read_requirements(root)) | set(read_package_deps(root)))
     return ProjectInfo(
         root=str(root),
         files=files,
-        dependencies=read_requirements(root),
+        dependencies=deps,
         local_dependency_map=build_local_map(files),
     )

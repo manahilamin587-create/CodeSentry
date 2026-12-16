@@ -55,8 +55,10 @@ Rules for using it:
 | K37 | sample_secrets/app.js | 1 | security | MEDIUM | Hardcoded API key in JavaScript |
 | K38 | sample_secrets/index.html | 4 | security | MEDIUM | Hardcoded token in HTML script |
 | K39 | sample_secrets/config.json | 2 | security | MEDIUM | Hardcoded API key in JSON config |
+| K40 | sample_js/app.js | 2 | security | HIGH | JavaScript eval() on user input |
+| K41 | sample_js/app.js | 6 | security | HIGH | Implied eval via string passed to setTimeout() |
 
-Totals: 39 planted problems (25 security, 14 bug) in 7 sample projects.
+Totals: 41 planted problems (27 security, 14 bug) in 8 sample projects.
 `sample_clean` has no planted problems and must report zero findings.
 
 ## Added after review

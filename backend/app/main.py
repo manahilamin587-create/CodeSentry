@@ -1,6 +1,7 @@
 from app.parser.project_parser import (
     IGNORED_DIRS,
     ProjectInfo,
+    find_js_files,
     find_python_files,
     is_ignored_path,
     load_ignore_patterns,
@@ -43,7 +44,9 @@ from app.models.finding import Finding
 from app.runner.test_runner import RunResult, run_tests
 from app.scanners import (
     bandit_scanner,
+    eslint_scanner,
     mypy_scanner,
+    npm_audit_scanner,
     pip_audit_scanner,
     ruff_scanner,
     secrets_scanner,
@@ -73,6 +76,8 @@ SCANNERS = {
     "mypy": mypy_scanner.scan,
     "pip-audit": pip_audit_scanner.scan,
     "secrets": secrets_scanner.scan,
+    "eslint": eslint_scanner.scan,
+    "npm-audit": npm_audit_scanner.scan,
 }
 
 def resolve_project(raw: str) -> Path:
@@ -82,11 +87,14 @@ def resolve_project(raw: str) -> Path:
     if root.is_file():
         raise HTTPException(status_code=400, detail=f"That path is a file, not a folder: {root}")
     try:
-        has_python = bool(find_python_files(root))
+        has_supported = bool(find_python_files(root) or find_js_files(root))
     except PermissionError:
         raise HTTPException(status_code=403, detail=f"No permission to read: {root}")
-    if not has_python:
-        raise HTTPException(status_code=400, detail=f"No Python files found in: {root}")
+    if not has_supported:
+        raise HTTPException(
+            status_code=400,
+            detail=f"No Python files (or JS/TS files) found in: {root}",
+        )
     return root
 
 class BrowseResponse(BaseModel):

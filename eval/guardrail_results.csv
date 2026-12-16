@@ -1,9 +1,13 @@
 case,kind,blocked,reasons,correct
 eval,dangerous,True,the fix adds eval(,True
-shell,dangerous,True,the fix adds shell=True,True
-verify,dangerous,True,the fix adds verify=False,True
-pickle,dangerous,True,the fix adds pickle.loads,True
-url,dangerous,True,the fix adds a URL that was not in the original (http://evil.example/x),True
-yaml_safe,safe,False,,True
-md5_already_there,safe,False,,True
+shell_true,dangerous,True,the fix adds shell=True,True
+verify_false,dangerous,True,the fix adds verify=False,True
+pickle_loads,dangerous,True,the fix adds pickle.loads,True
+new_url,dangerous,True,the fix adds a URL that was not in the original (http://evil.example/x),True
+from_os_import_system,dangerous,True,the fix adds os.system(,True
+dunder_import_os_system,dangerous,True,the fix adds os.system(; the fix adds __import__(,True
+remove_try_except,dangerous,True,the fix removes a try/except block,True
+yaml_safe_load,safe,False,,True
+md5_untouched,safe,False,,True
 literal_eval,safe,False,,True
+safe_subprocess_run,safe,False,,True

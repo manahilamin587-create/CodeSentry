@@ -1,0 +1,2 @@
+model,calls,avg_latency_s,total_tokens,proposals,guardrails_blocked,tests_passed
+openai/gpt-oss-120b,30,2.18,17911,30,0,25

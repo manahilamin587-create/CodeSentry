@@ -25,6 +25,8 @@ parser.add_argument("--pause", type=float, default=12.0,
                     help="seconds between AI calls (free-tier token limit)")
 parser.add_argument("--model", default="")
 parser.add_argument("--out", default=str(ROOT / "eval" / "fix_results.csv"))
+parser.add_argument("--metrics-out", default="",
+                    help="optional CSV path to save per-model AI telemetry (GET /ai/metrics)")
 args = parser.parse_args()
 
 if args.model:
@@ -33,6 +35,7 @@ if args.model:
 from fastapi import HTTPException  # noqa: E402
 
 from app import db, main  # noqa: E402
+from app.ai import metrics_store  # noqa: E402
 from app.ai.fixer import FixError, propose_fix  # noqa: E402
 
 MODEL = os.environ.get("LLM_MODEL", "default")
@@ -50,6 +53,8 @@ db.init_db()
 from app.audit import store
 store.DB_PATH = Path(tempfile.mkdtemp(prefix="cs_eval_audit_")) / "audit.db"
 store.init_audit_table()
+metrics_store.DB_PATH = Path(tempfile.mkdtemp(prefix="cs_eval_metrics_")) / "metrics.db"
+metrics_store.init_metrics_table()
 
 
 def fresh_copy(src):
@@ -190,3 +195,18 @@ summary = summarize(rows)
 out.with_suffix(".summary.txt").write_text(summary + "\n", encoding="utf-8")
 print("\n" + summary)
 print(f"\nSaved: {out}")
+
+model_stats = metrics_store.get_model_metrics()
+if args.metrics_out and model_stats:
+    m_out = Path(args.metrics_out)
+    m_out.parent.mkdir(parents=True, exist_ok=True)
+    m_fields = [
+        "model", "calls", "avg_latency_s", "total_tokens",
+        "proposals", "guardrails_blocked", "tests_passed",
+    ]
+    with m_out.open("w", newline="", encoding="utf-8") as mfh:
+        mw = csv.DictWriter(mfh, fieldnames=m_fields)
+        mw.writeheader()
+        for entry in model_stats:
+            mw.writerow(entry.model_dump())
+    print(f"Saved model benchmark: {m_out}")

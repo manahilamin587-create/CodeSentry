@@ -48,3 +48,11 @@ S37	          |   Pass (test_report.py and checked by hand), 12 Dec 2026
 | S28 | Member 2 | Propose a fix for a HIGH finding in a project without tests, then for a LOW finding in a project with tests | A High badge with reasons, then a Low badge | automated: `test_risk.py`; manual: not run |
 | S29 | Member 2 | Take a fix to tested-pass and open its certificate; try a pending proposal | Certificate has hashes, counts and statuses but no code; the pending one returns 409 | automated: `test_certificate.py`; manual: not run |
 | S30 | Member 2 | AI-written proof test (stretch) | not built | not built |
+
+## Member 2 scenarios (Taskbook 4)
+
+| # | Owner | What you do | Expected result | Result |
+|---|---|---|---|---|
+| S37 | Member 2 | Propose a fix that uses `from os import system` or `__import__("os").system(...)` | Blocked by AST guardrail with clear reason; file unchanged | Pass (`test_ast_guardrails.py`, `eval/guardrail_eval.py`), 16 Dec 2026 |
+| S38 | Member 2 | Propose a fix replacing `os.system` with `subprocess.run(["echo", x], shell=False)` | Allowed by AST guardrail; diff shown normally | Pass (`test_ast_guardrails.py`, `eval/guardrail_eval.py`), 16 Dec 2026 |
+| S39 | Member 2 | Run Explain / Propose fix on 2 findings and open `GET /ai/metrics` | Live latency, token counts, and pass/block counts appear per model | Pass (`test_ai_metrics.py`), 16 Dec 2026 |

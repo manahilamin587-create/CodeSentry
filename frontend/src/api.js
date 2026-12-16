@@ -49,3 +49,12 @@ export const forgeRecord = (id) => api(`/audit/demo/forge/${id}`, { method: "POS
 export const reportUrl = (path, download = false) =>
   `${API}/report?project_path=${encodeURIComponent(path)}${download ? "&download=true" : ""}`;
 export const certificateUrl = (id) => `${API}/proposals/${id}/certificate`;
+
+// ---- Taskbook 4: GitHub URL scan and SARIF (Member 3) ----
+export const scanRepo = (repoUrl, excludeTests = false) =>
+  api("/scan-repo", {
+    method: "POST",
+    body: JSON.stringify({ repo_url: repoUrl, exclude_tests: excludeTests }),
+  });
+export const sarifUrl = (projectPath, excludeTests = false) =>
+  `${API}/report/sarif?project_path=${encodeURIComponent(projectPath)}&exclude_tests=${excludeTests}`;

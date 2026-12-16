@@ -11,9 +11,10 @@ from collections import Counter
 from datetime import datetime, timezone
 
 from fastapi import APIRouter
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 
 from app.audit import service as audit_service
+from app import sarif
 from app.db import _db
 
 router = APIRouter(tags=["report"])
@@ -72,11 +73,18 @@ def _audit_summary() -> dict:
     }
 
 
-def gather(project_path: str) -> dict:
+def _run_scan(project_path: str, exclude_tests: bool = False):
     # imported here because app.main imports this module
     from app.main import ScanRequest, scan_project
 
-    scan = scan_project(ScanRequest(project_path=project_path))
+    fields = {"project_path": project_path}
+    if "exclude_tests" in ScanRequest.model_fields:  # added by H7
+        fields["exclude_tests"] = exclude_tests
+    return scan_project(ScanRequest(**fields))
+
+
+def gather(project_path: str, exclude_tests: bool = False) -> dict:
+    scan = _run_scan(project_path, exclude_tests)
     findings = list(scan.findings)
     top = sorted(findings, key=lambda f: (SEVERITY_ORDER.get(_sev(f), 9), f.file, f.line))[:10]
     return {
@@ -183,9 +191,21 @@ def render_report(d: dict) -> str:
 
 
 @router.get("/report", response_class=HTMLResponse)
-def security_report(project_path: str, download: bool = False):
-    page = render_report(gather(project_path))
+def security_report(project_path: str, download: bool = False, exclude_tests: bool = False):
+    page = render_report(gather(project_path, exclude_tests))
     headers = {}
     if download:
         headers["Content-Disposition"] = 'attachment; filename="codesentry_security_report.html"'
     return HTMLResponse(page, headers=headers)
+
+
+
+@router.get("/report/sarif")
+def sarif_report(project_path: str, exclude_tests: bool = False):
+    scan = _run_scan(project_path, exclude_tests)
+    doc = sarif.findings_to_sarif(project_path, list(scan.findings))
+    return Response(
+        content=json.dumps(doc, indent=2),
+        media_type="application/sarif+json",
+        headers={"Content-Disposition": 'attachment; filename="codesentry.sarif.json"'},
+    )

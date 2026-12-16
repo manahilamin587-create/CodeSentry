@@ -48,9 +48,11 @@ from app.audit.router import router as audit_router
 from app.audit import service as audit_service
 from app.audit.record import AuditRecord
 from app.report import router as report_router
+from app.repo_router import router as repo_router
 
 app.include_router(audit_router)
 app.include_router(report_router)
+app.include_router(repo_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],

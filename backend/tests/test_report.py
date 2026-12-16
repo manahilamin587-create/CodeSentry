@@ -56,7 +56,7 @@ def test_report_with_no_findings_and_no_fixes():
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(report, "gather", lambda path: fake_data(project=path))
+    monkeypatch.setattr(report, "gather", lambda path, exclude_tests=False: fake_data(project=path))
     app = FastAPI()
     app.include_router(report.router)
     return TestClient(app)

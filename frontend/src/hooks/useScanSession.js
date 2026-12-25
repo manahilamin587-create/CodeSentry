@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { api, getScanHistory, scanRepo, sleep, sortFindings } from "../api";
+import {
+  api,
+  explainRepoFinding,
+  getScanHistory,
+  proposeRepoFix,
+  scanRepo,
+  sleep,
+  sortFindings,
+} from "../api";
 
 const isGithubUrl = (raw) => /^https?:\/\/github\.com\/[^/\s]+\/[^/\s]+/i.test(raw.trim());
 
@@ -43,6 +51,7 @@ export default function useScanSession() {
   const [excludeTests, setExcludeTests] = useState(false);
   const [dependencyMap, setDependencyMap] = useState({});
   const [repoMeta, setRepoMeta] = useState(null);
+  const [clonePrompt, setClonePrompt] = useState(null);
 
   function rememberProject(path) {
     setRecent((old) => {
@@ -61,6 +70,7 @@ export default function useScanSession() {
     setRecord(null);
     setDecision(null);
     setBlocked("");
+    setClonePrompt(null);
     setError("");
   }
 
@@ -124,7 +134,11 @@ export default function useScanSession() {
         skipped: data.skipped_files,
       });
       if (fromGithub) {
-        setRepoMeta({ url: data.repo_url, sha: data.commit_sha });
+        setRepoMeta({
+          url: data.repo_url,
+          sha: data.commit_sha,
+          scanId: data.remote_scan_id,
+        });
       }
       const currentScore = {
         score: data.security_score ?? 100,
@@ -200,10 +214,12 @@ export default function useScanSession() {
   const explain = () =>
     run("explain", async () => {
       setExplanation(
-        await api("/explain", {
-          method: "POST",
-          body: JSON.stringify({ project_path: scannedPath, finding: selected }),
-        })
+        repoMeta?.scanId
+          ? await explainRepoFinding(repoMeta.scanId, selected)
+          : await api("/explain", {
+              method: "POST",
+              body: JSON.stringify({ project_path: scannedPath, finding: selected }),
+            })
       );
     });
 
@@ -211,12 +227,15 @@ export default function useScanSession() {
     run("propose", async () => {
       setDecision(null);
       setBlocked("");
+      setClonePrompt(null);
       try {
         setRecord(
-          await api("/propose-fix", {
-            method: "POST",
-            body: JSON.stringify({ project_path: scannedPath, finding: selected }),
-          })
+          repoMeta?.scanId
+            ? await proposeRepoFix(repoMeta.scanId, selected)
+            : await api("/propose-fix", {
+                method: "POST",
+                body: JSON.stringify({ project_path: scannedPath, finding: selected }),
+              })
         );
       } catch (e) {
         if (e.message.startsWith("Blocked:")) {
@@ -230,6 +249,22 @@ export default function useScanSession() {
 
   const decide = (kind) =>
     run(kind, async () => {
+      if (record?.preview_only || (repoMeta && record?.id == null)) {
+        if (kind === "approve") {
+          const url = record.repo_url || repoMeta?.url || "";
+          setClonePrompt({
+            repoUrl: url,
+            command: url ? `git clone ${url}` : "git clone <repository-url>",
+          });
+          return;
+        }
+        if (kind === "reject") {
+          setClonePrompt(null);
+          setRecord({ ...record, status: "rejected" });
+          setDecision({ message: "Fix preview dismissed. Nothing was changed." });
+          return;
+        }
+      }
       const data = await api(`/proposals/${record.id}/${kind}`, { method: "POST" });
       setDecision(data);
       setRecord({ ...record, status: data.status });
@@ -266,6 +301,7 @@ export default function useScanSession() {
     setExcludeTests,
     dependencyMap,
     repoMeta,
+    clonePrompt,
     select,
     scan,
     aiReview,

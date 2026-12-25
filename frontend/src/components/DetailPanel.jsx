@@ -1,3 +1,4 @@
+import { useState } from "react";
 import FixPanel from "./FixPanel";
 import { api, certificateUrl } from "../api";
 function Diff({ text }) {
@@ -23,6 +24,8 @@ export default function DetailPanel({
   allClear,
   busy,
   isPython,
+  isRemote = false,
+  clonePrompt = null,
   explanation,
   record,
   decision,
@@ -32,6 +35,15 @@ export default function DetailPanel({
   onDecide,
   onStatusChange,
 }) {
+  const [copiedCmd, setCopiedCmd] = useState("");
+
+  function copyCloneCommand(cmd) {
+    navigator.clipboard?.writeText(cmd).then(() => {
+      setCopiedCmd(cmd);
+      setTimeout(() => setCopiedCmd(""), 2000);
+    }).catch(() => {});
+  }
+
   return (
     <div className="panel">
       {!selected && (
@@ -67,7 +79,11 @@ export default function DetailPanel({
           )}
 
           <div className="actions">
-            <button className="btn" onClick={onExplain} disabled={busy !== ""}>
+            <button
+              className="btn"
+              onClick={onExplain}
+              disabled={busy !== ""}
+            >
               {busy === "explain" ? "Explaining…" : "Explain"}
             </button>
             <button
@@ -79,6 +95,11 @@ export default function DetailPanel({
               {busy === "propose" ? "Generating fix…" : "Propose fix"}
             </button>
           </div>
+          {isRemote && (
+            <p className="empty">
+              GitHub URL scan (preview mode): you can Explain findings and preview proposed fixes. Clone the repository locally before applying fixes or running tests.
+            </p>
+          )}
 
           {blocked && (
             <div className="card blocked" role="alert">
@@ -134,7 +155,7 @@ export default function DetailPanel({
                 </p>
               )}
               <Diff text={record.proposal.diff} />
-              {record.status === "pending" && (
+              {(record.status === "pending" || record.status === "preview") && (
                 <div className="actions">
                   <button
                     className="btn approve"
@@ -152,6 +173,24 @@ export default function DetailPanel({
                   </button>
                 </div>
               )}
+              {clonePrompt && (
+                <div className="clone-prompt" role="status">
+                  <strong>Clone this repository locally to apply the fix</strong>
+                  <p>
+                    GitHub URL scans are read-only because the temporary clone is deleted right after scanning. Clone the repository to your computer, scan that local folder in CodeSentry, and approve the fix there so tests and rollback can run safely.
+                  </p>
+                  <div className="clone-cmd">
+                    <code>{clonePrompt.command}</code>
+                    <button
+                      className="btn"
+                      type="button"
+                      onClick={() => copyCloneCommand(clonePrompt.command)}
+                    >
+                      {copiedCmd === clonePrompt.command ? "Copied!" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+              )}
               {decision && <p>{decision.message}</p>}
               {record.status === "tested-pass" && (
                 <p>
@@ -165,7 +204,11 @@ export default function DetailPanel({
                   </a>
                 </p>
               )}
-              {record.status !== "pending" && record.status !== "rejected" && (
+              {!record.preview_only &&
+                record.id != null &&
+                record.status !== "pending" &&
+                record.status !== "preview" &&
+                record.status !== "rejected" && (
   <FixPanel
     key={record.id}
     api={api}

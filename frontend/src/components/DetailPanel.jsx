@@ -23,6 +23,7 @@ export default function DetailPanel({
   allClear,
   busy,
   isPython,
+  isRemote = false,
   explanation,
   record,
   decision,
@@ -67,18 +68,34 @@ export default function DetailPanel({
           )}
 
           <div className="actions">
-            <button className="btn" onClick={onExplain} disabled={busy !== ""}>
+            <button
+              className="btn"
+              onClick={onExplain}
+              disabled={busy !== "" || isRemote}
+              title={isRemote ? "Clone this repository locally to explain findings" : ""}
+            >
               {busy === "explain" ? "Explaining…" : "Explain"}
             </button>
             <button
               className="btn primary"
               onClick={onPropose}
-              disabled={busy !== "" || !isPython}
-              title={isPython ? "" : "Automatic fixes support Python files only"}
+              disabled={busy !== "" || !isPython || isRemote}
+              title={
+                isRemote
+                  ? "Clone this repository locally to propose and apply fixes"
+                  : isPython
+                    ? ""
+                    : "Automatic fixes support Python files only"
+              }
             >
               {busy === "propose" ? "Generating fix…" : "Propose fix"}
             </button>
           </div>
+          {isRemote && (
+            <p className="empty">
+              GitHub URL scans are read-only (the temporary clone is deleted right after scanning). Clone the repository locally to use Explain, Propose fix, or AI review.
+            </p>
+          )}
 
           {blocked && (
             <div className="card blocked" role="alert">

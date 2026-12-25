@@ -235,8 +235,23 @@ Scans the project and returns one printable HTML page: security grade, findings 
 
 ### POST /scan-repo
 Body: `{"repo_url": "https://github.com/owner/repo", "exclude_tests": false}`
-Returns the normal scan result plus `repo_url` and `commit_sha`.
+Returns the normal scan result plus `repo_url`, `commit_sha`, and `remote_scan_id`. The temporary clone is still deleted immediately after scanning; only the flagged files are cached briefly in memory (bounded size and TTL) to support preview-only AI calls below.
 Errors: 400 invalid or unsafe URL, 422 repo not found, private or clone failed, 504 clone timeout.
+
+### POST /scan-repo/explain
+Body: `{"remote_scan_id": "...", "finding": {...}}`
+Returns the same `Explanation` object as `POST /explain` using the cached snapshot of the flagged file.
+Errors: 410 expired or unknown `remote_scan_id`, 404 file not in snapshot or invalid path, 503 AI request failed.
+
+### POST /scan-repo/propose-fix
+Body: `{"remote_scan_id": "...", "finding": {...}}`
+Returns a preview-only proposal (`{"id": null, "status": "preview", "preview_only": true, "repo_url": "...", "commit_sha": "...", "proposal": {...}}`) without writing to SQLite `proposals`. Secret redaction, AST guardrails, risk scoring, and diff generation match `POST /propose-fix`.
+Errors: 410 expired or unknown `remote_scan_id`, 404 file not in snapshot or invalid path, 422 guardrail/fix error (`Blocked: ...`), 503 AI request failed.
+
+### GET /ai/metrics
+Returns per-model live AI telemetry aggregates recorded in SQLite:
+`[{"model": "...", "calls": 0, "avg_latency_s": 0.0, "total_tokens": 0, "proposals": 0, "guardrails_blocked": 0, "tests_passed": 0}]`.
+Only numeric counts, timings, and model names are stored — never source code, prompts, or replies.
 
 ### GET /report/sarif?project_path=...&exclude_tests=false
 Returns SARIF 2.1.0 (`application/sarif+json`), downloaded as `codesentry.sarif.json`.

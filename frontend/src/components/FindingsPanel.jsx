@@ -19,7 +19,7 @@ export default function FindingsPanel({
       {scanned && scanInfo && (
         <>
           <p className="empty">
-            Scanned {scanInfo.files} Python file(s) in {scanInfo.path}
+            Scanned {scanInfo.files} source file(s) in {scanInfo.path}
           </p>
           <ul className="tool-status">
             {Object.entries(scanInfo.tools).map(([name, t]) => (

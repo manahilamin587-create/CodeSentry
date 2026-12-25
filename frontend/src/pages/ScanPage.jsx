@@ -265,6 +265,7 @@ export default function ScanPage({ session: s }) {
           busy={s.busy}
           isPython={s.isPython}
           isRemote={Boolean(s.repoMeta)}
+          clonePrompt={s.clonePrompt}
           explanation={s.explanation}
           record={s.record}
           decision={s.decision}

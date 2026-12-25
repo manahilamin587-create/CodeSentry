@@ -57,5 +57,15 @@ export const scanRepo = (repoUrl, excludeTests = false) =>
     method: "POST",
     body: JSON.stringify({ repo_url: repoUrl, exclude_tests: excludeTests }),
   });
+export const explainRepoFinding = (remoteScanId, finding) =>
+  api("/scan-repo/explain", {
+    method: "POST",
+    body: JSON.stringify({ remote_scan_id: remoteScanId, finding }),
+  });
+export const proposeRepoFix = (remoteScanId, finding) =>
+  api("/scan-repo/propose-fix", {
+    method: "POST",
+    body: JSON.stringify({ remote_scan_id: remoteScanId, finding }),
+  });
 export const sarifUrl = (projectPath, excludeTests = false) =>
   `${API}/report/sarif?project_path=${encodeURIComponent(projectPath)}&exclude_tests=${excludeTests}`;
